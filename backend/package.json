@@ -13,7 +13,7 @@
     "db:setup": "prisma migrate deploy && tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "test": "vitest run",
-    "vercel-build": "node scripts/prisma-pg.mjs && prisma generate --schema prisma/postgres/schema.prisma && prisma db push --schema prisma/postgres/schema.prisma --skip-generate && tsx prisma/deploy-db.ts",
+    "vercel-build": "node scripts/vercel-build.mjs",
     "db:snapshot": "tsx prisma/export-snapshot.ts",
     "db:import-live": "node scripts/prisma-pg.mjs && prisma generate --schema prisma/postgres/schema.prisma && prisma db push --schema prisma/postgres/schema.prisma --skip-generate && tsx prisma/deploy-db.ts && prisma generate"
   },
