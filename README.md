@@ -42,6 +42,7 @@ Demo logins:
 | [Animation plan](docs/animation-plan.md) | Headline morph, motion system, reduced motion |
 | [Responsive plan](docs/responsive-plan.md) | Breakpoints and adaptations |
 | [Setup guide](docs/setup-guide.md) | Configuration, Google sign-in, production |
+| [Deploying on Vercel](docs/deployment-vercel.md) | One-project Vercel deploy: Neon Postgres, Vercel Blob, env vars, first-deploy data |
 
 ## Important before a public launch
 
