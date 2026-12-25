@@ -21,3 +21,6 @@ backend/prisma/postgres/
 
 # the client's original design ZIP (its contents are unpacked in reference/)
 *.zip
+
+.vercel
+.env*
