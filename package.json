@@ -1,0 +1,25 @@
+{
+  "name": "amerigam",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Amerigam – premium social networking platform (React + Express + Prisma)",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "setup": "npm run db:setup -w backend",
+    "dev": "concurrently -k -n api,web -c red,white \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "start": "npm run start -w backend",
+    "test": "npm test -w backend",
+    "assets:extract": "node frontend/scripts/extract-assets.mjs",
+    "vercel-build": "npm run vercel-build -w backend && npm run build -w frontend && node -e \"const f=require('fs');f.existsSync('backend/uploads')&&f.cpSync('backend/uploads','frontend/dist/uploads',{recursive:true})\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

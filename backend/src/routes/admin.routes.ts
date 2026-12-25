@@ -1,0 +1,21 @@
+import { Router } from 'express';
+import * as a from '../controllers/admin.controller';
+import * as h from '../controllers/headline.controller';
+import { requireAuth, requireRole } from '../middleware/auth';
+import { imageUpload } from '../middleware/upload';
+
+const r = Router();
+r.use(requireAuth, requireRole('ADMIN'));
+r.get('/stats', a.stats);
+r.get('/users', a.users);
+r.patch('/users/:id', a.updateUser);
+r.get('/headlines', h.adminList);
+r.post('/headlines', imageUpload.single('image'), h.create);
+r.patch('/headlines/:id', imageUpload.single('image'), h.update);
+r.delete('/headlines/:id', h.remove);
+r.post('/competitions', imageUpload.single('poster'), a.createCompetition);
+r.delete('/competitions/:id', a.deleteCompetition);
+r.post('/predictions', a.createMarket);
+r.post('/predictions/:id/resolve', a.resolveMarket);
+r.delete('/content/:type/:id', a.deleteContent);
+export default r;

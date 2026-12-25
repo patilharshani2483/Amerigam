@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160"><rect width="160" height="160" rx="34" fill="#242628"/><ellipse cx="80" cy="140" rx="44" ry="6" fill="#151718" opacity="0.7"/>
+    <path fill-rule="evenodd" fill="#151718" stroke="#A5A5A5" stroke-width="4"
+      d="M14 70 C14 50 28 40 46 40 H114 C132 40 146 50 146 70 V92 C146 112 134 124 116 124 H44 C26 124 14 112 14 92 Z
+         M40 58 C36 58 34 62 36 66 L42 76 H118 L124 66 C126 62 124 58 120 58 Z"/>
+    <path d="M14 70 C14 52 24 42 38 40 L40 124 C24 122 14 110 14 92 Z" fill="#C9313B"/>
+    <path d="M146 70 C146 52 136 42 122 40 L120 124 C136 122 146 110 146 92 Z" fill="#C9313B"/>
+    <rect x="54" y="80" width="52" height="34" rx="8" fill="#F4F1ED"/>
+    <rect x="62" y="86" width="36" height="14" rx="3" fill="#151718"/>
+    <rect x="66" y="90" width="8" height="6" rx="1" fill="#C9313B"/><rect x="78" y="90" width="16" height="6" rx="1" fill="#A5A5A5"/>
+    <circle cx="62" cy="107" r="3.5" fill="#C9313B"/><circle cx="98" cy="107" r="3.5" fill="#C9313B"/>
+    <circle cx="80" cy="107" r="3.5" fill="#151718"/>
+    <path d="M68 34 L72 24 L80 31 L88 24 L92 34 Z" fill="#F4F1ED"/></svg>

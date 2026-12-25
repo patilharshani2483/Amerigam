@@ -1,0 +1,33 @@
+import 'dotenv/config';
+import { z } from 'zod';
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  LOG_LEVEL: z.string().default('info'),
+  CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  JWT_EXPIRES_IN: z.string().default('7d'),
+  GOOGLE_CLIENT_ID: z.string().optional().default(''),
+  MAX_ACTIVE_HEADLINES: z.coerce.number().int().positive().default(6),
+  STARTING_CREDITS: z.coerce.number().int().nonnegative().default(1500),
+  UPLOAD_DIR: z.string().default('uploads'),
+  // Development only: seeded members act on their own (respect, comment, post, predict) so the
+  // real-time features can be seen. Ignored in production.
+  DEMO_LIVE_ACTIVITY: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  DEMO_LIVE_INTERVAL_MS: z.coerce.number().int().min(2000).default(9000),
+});
+
+const parsed = schema.safeParse(process.env);
+if (!parsed.success) {
+  // eslint-disable-next-line no-console
+  console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
+  process.exit(1);
+}
+
+export const env = {
+  ...parsed.data,
+  isProd: parsed.data.NODE_ENV === 'production',
+  clientOrigins: parsed.data.CLIENT_ORIGIN.split(',').map((o) => o.trim()).filter(Boolean),
+};

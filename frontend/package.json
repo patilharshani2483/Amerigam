@@ -1,0 +1,39 @@
+{
+  "name": "@amerigam/frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.2.6",
+    "@fontsource/lexend": "^5.2.6",
+    "@react-three/drei": "^10.6.1",
+    "@react-three/fiber": "^9.3.0",
+    "@tanstack/react-query": "^5.83.0",
+    "framer-motion": "^12.23.0",
+    "gsap": "^3.13.0",
+    "jsbarcode": "^3.12.1",
+    "lenis": "^1.3.4",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.7.0",
+    "socket.io-client": "^4.8.1",
+    "three": "^0.178.0"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "@types/three": "^0.178.1",
+    "@vitejs/plugin-react": "^4.7.0",
+    "sharp": "^0.34.3",
+    "typescript": "^5.8.3",
+    "vite": "^7.0.5"
+  }
+}

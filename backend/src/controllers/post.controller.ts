@@ -1,0 +1,126 @@
+import type { Request, Response } from 'express';
+import { prisma } from '../config/db';
+import { me } from '../middleware/auth';
+import { fileUrl } from '../middleware/upload';
+import { ApiError } from '../utils/ApiError';
+import { created, ok } from '../utils/response';
+import { cursorArgs, pageQuery, paginate } from '../utils/pagination';
+import { parse } from '../utils/validate';
+import { createCommentSchema, createPostSchema, shareSchema } from '../validators/content.validators';
+import { commentInclude, postInclude, serializeComment, serializePost } from '../services/serializers';
+import { addPostComment, createPost, publishPostCounts, togglePostRespect } from '../services/social.service';
+import { createConversation } from '../services/mail.service';
+import { releaseCommentRespect } from '../services/respect.service';
+
+export async function feed(req: Request, res: Response) {
+  const { cursor, limit } = parse(pageQuery, req.query);
+  const rows = await prisma.post.findMany({
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    include: postInclude(req.user?.id),
+    ...cursorArgs(cursor, limit),
+  });
+  const page = paginate(rows, limit);
+  ok(res, page.items.map(serializePost), { nextCursor: page.nextCursor });
+}
+
+export async function getOne(req: Request, res: Response) {
+  const post = await prisma.post.findUnique({ where: { id: String(req.params.id) }, include: postInclude(req.user?.id) });
+  if (!post) throw ApiError.notFound('Post');
+  ok(res, serializePost(post));
+}
+
+export async function create(req: Request, res: Response) {
+  const input = parse(createPostSchema, req.body);
+  created(res, await createPost(req.user!, input, fileUrl(req.file) ?? null));
+}
+
+export async function remove(req: Request, res: Response) {
+  const user = me(req);
+  const post = await prisma.post.findUnique({ where: { id: String(req.params.id) } });
+  if (!post) throw ApiError.notFound('Post');
+  if (post.authorId !== user.id && user.role !== 'ADMIN') throw ApiError.forbidden();
+  await prisma.$transaction(async (tx) => {
+    // Respect earned on this post and its comments leaves the authors' totals with it.
+    const postRespects = await tx.postRespect.count({ where: { postId: post.id } });
+    if (postRespects) await tx.user.update({ where: { id: post.authorId }, data: { respectCount: { decrement: postRespects } } });
+    const comments = await tx.comment.findMany({ where: { postId: post.id, parentId: null }, select: { id: true } });
+    await releaseCommentRespect(tx, comments.map((c) => c.id));
+    await tx.post.delete({ where: { id: post.id } });
+  });
+  ok(res, { deleted: true });
+}
+
+/** Respect is one per user per post, cannot be given to yourself, and counts toward the author's ranking. */
+export async function toggleRespect(req: Request, res: Response) {
+  ok(res, await togglePostRespect(me(req), String(req.params.id)));
+}
+
+async function toggleJoin(
+  model: 'repost' | 'savedPost',
+  req: Request,
+  res: Response,
+  flag: 'reposted' | 'saved',
+) {
+  const userId = me(req).id;
+  const postId = String(req.params.id);
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } });
+  if (!post) throw ApiError.notFound('Post');
+  const where = { userId_postId: { userId, postId } };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const delegate = prisma[model] as any;
+  const existing = await delegate.findUnique({ where });
+  if (existing) await delegate.delete({ where });
+  else await delegate.create({ data: { userId, postId } });
+  const count = await delegate.count({ where: { postId } });
+  if (model === 'repost') await publishPostCounts(postId);
+  ok(res, { [flag]: !existing, count });
+}
+
+export const toggleRepost = (req: Request, res: Response) => toggleJoin('repost', req, res, 'reposted');
+export const toggleSave = (req: Request, res: Response) => toggleJoin('savedPost', req, res, 'saved');
+
+export async function listComments(req: Request, res: Response) {
+  const postId = String(req.params.id);
+  const { cursor, limit } = parse(pageQuery, req.query);
+  const rows = await prisma.comment.findMany({
+    where: { postId },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    include: commentInclude(req.user?.id),
+    ...cursorArgs(cursor, limit),
+  });
+  const page = paginate(rows, limit);
+  ok(res, page.items.map(serializeComment), { nextCursor: page.nextCursor });
+}
+
+export async function addComment(req: Request, res: Response) {
+  const input = parse(createCommentSchema, req.body);
+  created(res, await addPostComment(me(req), String(req.params.id), input, fileUrl(req.file) ?? null));
+}
+
+/** Share a post privately: delivers it into the recipient's mailbox. */
+export async function share(req: Request, res: Response) {
+  const sender = me(req);
+  const { to, note } = parse(shareSchema, req.body);
+  const [post, recipient] = await Promise.all([
+    prisma.post.findUnique({ where: { id: String(req.params.id) }, include: { author: true } }),
+    prisma.user.findUnique({ where: { username: to.replace(/^@/, '') } }),
+  ]);
+  if (!post) throw ApiError.notFound('Post');
+  if (!recipient || recipient.isSystem) throw ApiError.notFound('User');
+  const conversation = await createConversation({
+    senderId: sender.id,
+    recipientIds: [recipient.id],
+    subject: `Shared a post by ${post.author.displayName}`,
+    body: note || `Hey ${recipient.displayName.split(' ')[0]}, wanted to share something with you.`,
+    attachments: [
+      {
+        type: 'post',
+        postId: post.id,
+        imageUrl: post.imageUrl,
+        excerpt: post.content.slice(0, 200),
+        author: { username: post.author.username, displayName: post.author.displayName },
+      },
+    ],
+  });
+  ok(res, { conversationId: conversation.id });
+}

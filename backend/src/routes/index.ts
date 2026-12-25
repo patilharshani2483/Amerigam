@@ -1,0 +1,36 @@
+import { Router } from 'express';
+import auth from './auth.routes';
+import headlines from './headline.routes';
+import posts, { commentRoutes, feedRoutes } from './post.routes';
+import communities from './community.routes';
+import users, { meRoutes, memoryRoutes, rankingRoutes } from './user.routes';
+import search from './search.routes';
+import competitions, { bookingRoutes, participationRoutes, predictionRoutes, ticketRoutes } from './competition.routes';
+import mailbox from './mail.routes';
+import admin from './admin.routes';
+import stories from './story.routes';
+
+const api = Router();
+api.get('/health', (_req, res) => {
+  res.json({ success: true, data: { status: 'ok', time: new Date().toISOString() } });
+});
+api.use('/auth', auth);
+api.use('/headlines', headlines);
+api.use('/feed', feedRoutes);
+api.use('/posts', posts);
+api.use('/comments', commentRoutes);
+api.use('/communities', communities);
+api.use('/users', users);
+api.use('/memories', memoryRoutes);
+api.use('/me', meRoutes);
+api.use('/ranking', rankingRoutes);
+api.use('/search', search);
+api.use('/competitions', competitions);
+api.use('/bookings', bookingRoutes);
+api.use('/participations', participationRoutes);
+api.use('/tickets', ticketRoutes);
+api.use('/predictions', predictionRoutes);
+api.use('/mailbox', mailbox);
+api.use('/stories', stories);
+api.use('/admin', admin);
+export default api;

@@ -1,0 +1,113 @@
+/**
+ * Runs during every Vercel build, after `prisma db push` has created / updated the tables.
+ * Fills the database only when it is empty, so redeploys never touch live data:
+ *   1. prisma/data/snapshot.json exists → import it (the same content as your local database),
+ *   2. otherwise → run the normal seed (prisma/seed.ts).
+ */
+import { Prisma, PrismaClient } from '@prisma/client';
+import { execSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const prisma = new PrismaClient();
+type Model = (typeof Prisma.dmmf.datamodel.models)[number];
+type Delegate = { createMany: (args: { data: unknown[] }) => Promise<unknown> };
+
+/** Parents before children, following every required/optional foreign key. */
+function insertOrder(models: readonly Model[]) {
+  const deps = new Map(
+    models.map((m) => [
+      m.name,
+      new Set(m.fields.filter((f) => f.kind === 'object' && (f.relationFromFields?.length ?? 0) > 0 && f.type !== m.name).map((f) => f.type)),
+    ]),
+  );
+  const done: string[] = [];
+  while (done.length < models.length) {
+    const next = models.find((m) => !done.includes(m.name) && [...deps.get(m.name)!].every((d) => done.includes(d)));
+    if (!next) throw new Error('circular foreign keys: ' + models.filter((m) => !done.includes(m.name)).map((m) => m.name).join(', '));
+    done.push(next.name);
+  }
+  return done.map((n) => models.find((m) => m.name === n)!);
+}
+
+/** Rows of a self-referencing table (e.g. comment replies) with every parent ahead of its children. */
+function parentsFirst(m: Model, rows: Record<string, unknown>[]) {
+  const self = m.fields.find((f) => f.kind === 'object' && f.type === m.name && (f.relationFromFields?.length ?? 0) > 0);
+  if (!self) return rows;
+  const fk = self.relationFromFields![0];
+  const placed = new Set<unknown>();
+  const out: Record<string, unknown>[] = [];
+  let rest = rows;
+  while (rest.length) {
+    const ready = rest.filter((r) => r[fk] == null || placed.has(r[fk]) || !rows.some((x) => x.id === r[fk]));
+    if (!ready.length) throw new Error(`cycle in ${m.name}.${fk}`);
+    ready.forEach((r) => placed.add(r.id));
+    out.push(...ready);
+    rest = rest.filter((r) => !ready.includes(r));
+  }
+  return out;
+}
+
+async function importSnapshot(file: string) {
+  const { data } = JSON.parse(readFileSync(file, 'utf8')) as { data: Record<string, Record<string, unknown>[]> };
+  let total = 0;
+  for (const m of insertOrder(Prisma.dmmf.datamodel.models)) {
+    const dates = m.fields.filter((f) => f.type === 'DateTime').map((f) => f.name);
+    const rows = parentsFirst(
+      m,
+      (data[m.name] ?? []).map((r) => {
+        const row = { ...r };
+        for (const d of dates) if (row[d] != null) row[d] = new Date(row[d] as string);
+        return row;
+      }),
+    );
+    const delegate = (prisma as unknown as Record<string, Delegate>)[m.name[0].toLowerCase() + m.name.slice(1)];
+    for (let i = 0; i < rows.length; i += 500) await delegate.createMany({ data: rows.slice(i, i + 500) });
+    total += rows.length;
+    if (rows.length) console.log(`  ${m.name}: ${rows.length}`);
+  }
+  console.log(`Imported ${total} rows from the snapshot.`);
+}
+
+async function main() {
+  const users = await prisma.user.count();
+  if (users > 0) {
+    console.log(`Database already has ${users} users — leaving the data untouched.`);
+    return;
+  }
+  const snapshot = resolve(__dirname, 'data/snapshot.json');
+  if (existsSync(snapshot)) {
+    console.log('Empty database: importing prisma/data/snapshot.json');
+    await importSnapshot(snapshot);
+  } else {
+    console.log('Empty database and no snapshot: running the seed');
+    await prisma.$disconnect();
+    execSync('npx tsx prisma/seed.ts', { cwd: resolve(__dirname, '..'), stdio: 'inherit' });
+  }
+  await secureAdmins();
+}
+
+/**
+ * The demo passwords are printed in the public README, so on a live site the admin account(s)
+ * get the password from the SEED_ADMIN_PASSWORD environment variable set in Vercel instead.
+ */
+async function secureAdmins() {
+  const pw = process.env.SEED_ADMIN_PASSWORD;
+  if (!pw || pw === 'Admin@12345' || pw.length < 10) {
+    console.warn('\n⚠  SEED_ADMIN_PASSWORD is missing, the public demo value, or shorter than 10 characters.');
+    console.warn('   The admin account keeps the demo password — set SEED_ADMIN_PASSWORD in Vercel and redeploy on an empty database,');
+    console.warn('   or change the admin password right after the first login.\n');
+    return;
+  }
+  const { hash } = await import('bcryptjs');
+  const passwordHash = await hash(pw, 12);
+  const { count } = await prisma.user.updateMany({ where: { role: 'ADMIN' }, data: { passwordHash } });
+  console.log(`Admin password set from SEED_ADMIN_PASSWORD for ${count} admin account(s).`);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

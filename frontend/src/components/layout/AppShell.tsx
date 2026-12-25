@@ -1,0 +1,25 @@
+import { useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
+import { NavDock } from '../navigation/NavDock';
+import { PageTransition } from './PageTransition';
+import { Composer } from '../feed/Composer';
+
+/** Authenticated chrome: navigation + routed page with depth transitions + global composer. */
+export function AppShell() {
+  const location = useLocation();
+  const [composing, setComposing] = useState(false);
+  return (
+    <div className="shell">
+      <NavDock onCreate={() => setComposing(true)} />
+      <main className="shell__main" id="main">
+        <AnimatePresence mode="wait" initial={false}>
+          <PageTransition key={location.pathname}>
+            <Outlet />
+          </PageTransition>
+        </AnimatePresence>
+      </main>
+      <Composer open={composing} onClose={() => setComposing(false)} />
+    </div>
+  );
+}

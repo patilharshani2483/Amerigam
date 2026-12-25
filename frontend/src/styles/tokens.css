@@ -1,0 +1,95 @@
+/* ───────────────────────────────────────────────────────────────
+   Amerigam design tokens
+   Brand palette (fixed — do not add hues):
+     Primary #151718 · Secondary #242628 · Ivory #F4F1ED
+     Accent  #C9313B · White #FFFFFF    · Muted #A5A5A5
+   Tints below are the same six colours at different opacities.
+   ─────────────────────────────────────────────────────────────── */
+:root {
+  /* Colour */
+  --c-primary: #151718;
+  --c-secondary: #242628;
+  --c-ivory: #f4f1ed;
+  --c-accent: #c9313b;
+  /* verified badge — the one colour outside the brand palette, taken from the mockups (client request) */
+  --c-verified: #0078ea;
+  --c-white: #ffffff;
+  --c-muted: #a5a5a5;
+
+  --c-bg: var(--c-primary);
+  --c-surface: var(--c-secondary);
+  --c-surface-2: #2c2e30; /* secondary lifted 4% toward white for hover */
+  --c-text: var(--c-white);
+  --c-text-soft: rgba(255, 255, 255, 0.82);
+  --c-text-muted: var(--c-muted);
+  --c-text-faint: rgba(165, 165, 165, 0.55);
+  --c-line: rgba(255, 255, 255, 0.1);
+  --c-line-strong: rgba(255, 255, 255, 0.85);
+  --c-accent-soft: rgba(201, 49, 59, 0.16);
+  --c-accent-hover: #b82a33;
+  --c-glass: rgba(36, 38, 40, 0.62);
+  --c-scrim: rgba(21, 23, 24, 0.72);
+
+  /* Typography */
+  --font-display: 'Lexend', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: clamp(1.6rem, 1.2rem + 1.6vw, 2.1rem);
+  --fs-3xl: clamp(2rem, 1.4rem + 2.6vw, 3rem);
+  --fs-hero: clamp(2.2rem, 1.4rem + 4vw, 4.4rem);
+  --lh-tight: 1.15;
+  --lh-body: 1.45;
+
+  /* Spacing (4px grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --page-x: 13px; /* mockup gutter */
+
+  /* Radii (mockup cards use very soft corners) */
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 32px;
+  --r-2xl: 44px;
+  --r-pill: 999px;
+
+  /* Elevation */
+  --sh-1: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --sh-2: 0 10px 30px rgba(0, 0, 0, 0.38);
+  --sh-3: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --sh-accent: 0 10px 28px rgba(201, 49, 59, 0.38);
+  --sh-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+  --dur-4: 700ms;
+
+  /* Layout */
+  --header-h: 72px;
+  --ticker-h: 96px; /* set at runtime by HeadlineTicker from the thumbnail size */
+  --dock-h: 68px;
+  --rail-w: 248px;
+  --content-w: 680px;
+  --wide-w: 1120px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --z-header: 40;
+  --z-dock: 50;
+  --z-sheet: 80;
+  --z-toast: 100;
+}

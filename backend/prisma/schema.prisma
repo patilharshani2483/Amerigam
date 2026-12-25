@@ -1,0 +1,458 @@
+// Amerigam data model.
+// SQLite in development (zero setup). For production switch `provider` to
+// "postgresql" and point DATABASE_URL at a Postgres instance; no model changes needed.
+// String "enum" fields are validated in src/constants/enums.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String?
+  googleId      String?  @unique
+  username      String   @unique
+  displayName   String
+  avatarUrl     String?
+  heroUrl       String? // full-figure image for the profile stage
+  bio           String   @default("")
+  about         String   @default("")
+  role          String   @default("USER") // USER | ADMIN
+  verified      Boolean  @default(false)
+  isSystem      Boolean  @default(false) // e.g. Amerigam Events mailer
+  credits       Int      @default(1500) // CAP wallet
+  points        Int      @default(0) // AP earned
+  respectCount  Int      @default(0) // respects received (denormalised for ranking)
+  termsAcceptedAt DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  posts             Post[]
+  comments          Comment[]
+  postRespects      PostRespect[]
+  commentRespects   CommentRespect[]
+  reposts           Repost[]
+  savedPosts        SavedPost[]
+  headlines         Headline[]
+  savedHeadlines    SavedHeadline[]
+  ownedCommunities  Community[]               @relation("CommunityOwner")
+  memberships       CommunityMember[]
+  followers         Follow[]                  @relation("Following")
+  following         Follow[]                  @relation("Follower")
+  bookings          Booking[]
+  tickets           Ticket[]
+  participations    Participation[]
+  predictions       Prediction[]
+  savedCompetitions SavedCompetition[]
+  conversations     ConversationParticipant[]
+  sentMessages      Message[]
+  achievements      UserAchievement[]
+  memories          Memory[]
+  notifications     Notification[]            @relation("NotificationRecipient")
+  actedNotifications Notification[]           @relation("NotificationActor")
+  searches          SearchHistory[]
+  stories           Story[]
+  storyViews        StoryView[]
+
+  @@index([respectCount, points])
+}
+
+model Headline {
+  id        String   @id @default(cuid())
+  title     String
+  subtitle  String   @default("")
+  imageUrl  String
+  mediaUrl  String? // optional video for "Watch Now"
+  linkUrl   String?
+  position  Int      @default(0)
+  active    Boolean  @default(true)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  saves     SavedHeadline[]
+
+  @@index([active, position])
+}
+
+model SavedHeadline {
+  userId     String
+  headlineId String
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline   Headline @relation(fields: [headlineId], references: [id], onDelete: Cascade)
+
+  @@id([userId, headlineId])
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content     String
+  imageUrl    String?
+  linkUrl     String? // optional external link shared with the post
+  layout      String   @default("FULL") // FULL | SIDE (image beside text)
+  communityId String?
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  comments Comment[]
+  respects PostRespect[]
+  reposts  Repost[]
+  saves    SavedPost[]
+
+  @@index([createdAt])
+  @@index([authorId, createdAt])
+}
+
+model Comment {
+  id          String   @id @default(cuid())
+  authorId    String
+  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  postId      String?
+  post        Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  communityId String?
+  community   Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  parentId    String?
+  parent      Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     Comment[] @relation("Replies")
+  content     String
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+  respects    CommentRespect[]
+
+  @@index([postId, createdAt])
+  @@index([communityId, createdAt])
+}
+
+model PostRespect {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+}
+
+model CommentRespect {
+  userId    String
+  commentId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, commentId])
+}
+
+model Repost {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+}
+
+model SavedPost {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+}
+
+model Follow {
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    User     @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+}
+
+model Community {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String   @default("")
+  topic       String
+  iconUrl     String?
+  featured    Boolean  @default(false)
+  ownerId     String
+  owner       User     @relation("CommunityOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  members  CommunityMember[]
+  comments Comment[]
+  posts    Post[]
+}
+
+model CommunityMember {
+  userId      String
+  communityId String
+  role        String   @default("MEMBER") // OWNER | MEMBER
+  joinedAt    DateTime @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@id([userId, communityId])
+}
+
+model Competition {
+  id                  String   @id @default(cuid())
+  slug                String   @unique
+  title               String
+  category            String
+  tags                String   @default("") // comma separated
+  posterUrl           String
+  gallery             String   @default("[]") // JSON array of image URLs
+  description         String
+  startsAt            DateTime
+  venue               String
+  address             String
+  latitude            Float?
+  longitude           Float?
+  prizeAP             Int      @default(0)
+  ticketPriceCAP      Int      @default(0)
+  participationFeeCAP Int      @default(0)
+  capacity            Int      @default(1000)
+  createdAt           DateTime @default(now())
+
+  bookings       Booking[]
+  tickets        Ticket[]
+  participations Participation[]
+  markets        PredictionMarket[]
+  saves          SavedCompetition[]
+
+  @@index([startsAt])
+}
+
+model SavedCompetition {
+  userId        String
+  competitionId String
+  createdAt     DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, competitionId])
+}
+
+model Booking {
+  id            String      @id @default(cuid())
+  code          String      @unique
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  persons       Int
+  contactName   String
+  email         String
+  phone         String
+  unitPriceCAP  Int
+  totalCAP      Int
+  createdAt     DateTime    @default(now())
+  tickets       Ticket[]
+}
+
+model Ticket {
+  id            String      @id @default(cuid())
+  code          String      @unique
+  bookingId     String
+  booking       Booking     @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  holderName    String
+  gate          String
+  seat          String
+  ticketClass   String
+  createdAt     DateTime    @default(now())
+}
+
+model Participation {
+  id            String      @id @default(cuid())
+  code          String      @unique
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  fullName      String
+  age           Int
+  city          String
+  state         String
+  email         String
+  phone         String
+  type          String // INDIVIDUAL | TEAM
+  teamName      String?
+  status        String      @default("CONFIRMED")
+  createdAt     DateTime    @default(now())
+
+  @@unique([userId, competitionId])
+}
+
+model PredictionMarket {
+  id            String       @id @default(cuid())
+  competitionId String?
+  competition   Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+  title         String
+  sideA         String
+  sideB         String
+  logoA         String?
+  logoB         String?
+  stakeCAP      Int          @default(50)
+  closesAt      DateTime
+  result        String? // A | B once resolved
+  resolvedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  predictions   Prediction[]
+}
+
+model Prediction {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  marketId  String
+  market    PredictionMarket @relation(fields: [marketId], references: [id], onDelete: Cascade)
+  pick      String // A | B
+  stakeCAP  Int
+  payoutCAP Int?
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, marketId])
+}
+
+model Conversation {
+  id            String   @id @default(cuid())
+  subject       String
+  createdAt     DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+  participants  ConversationParticipant[]
+  messages      Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationParticipant {
+  conversationId String
+  userId         String
+  starred        Boolean      @default(false)
+  deleted        Boolean      @default(false)
+  lastReadAt     DateTime?
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body           String
+  attachments    String       @default("[]") // JSON snapshot (tickets, receipts, passes, shared posts)
+  quickReplies   String       @default("[]") // JSON array of suggested replies
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Achievement {
+  id          String @id @default(cuid())
+  key         String @unique
+  name        String
+  description String
+  rarity      String // RARE | EASY
+  iconUrl     String
+  users       UserAchievement[]
+}
+
+model UserAchievement {
+  userId        String
+  achievementId String
+  earnedAt      DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@id([userId, achievementId])
+}
+
+model Memory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageUrl  String
+  caption   String   @default("")
+  isPrivate Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actorId   String?
+  actor     User?     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  type      String
+  message   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model SearchHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  query     String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, query])
+}
+
+/// 24-hour image story. Expired stories are hidden by the API and pruned periodically.
+model Story {
+  id        String      @id @default(cuid())
+  authorId  String
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  imageUrl  String
+  caption   String?
+  createdAt DateTime    @default(now())
+  expiresAt DateTime
+  views     StoryView[]
+
+  @@index([expiresAt])
+  @@index([authorId, createdAt])
+}
+
+/// One row per viewer per story ("seen" state + view count; no duplicates).
+model StoryView {
+  storyId  String
+  story    Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  viewerId String
+  viewer   User     @relation(fields: [viewerId], references: [id], onDelete: Cascade)
+  viewedAt DateTime @default(now())
+
+  @@id([storyId, viewerId])
+  @@index([viewerId])
+}

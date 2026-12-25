@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160"><rect width="160" height="160" rx="34" fill="#242628"/><ellipse cx="80" cy="140" rx="44" ry="6" fill="#151718" opacity="0.7"/>
+    <path d="M30 70 L10 58 L18 82 L30 86 Z M130 70 L150 58 L142 82 L130 86 Z" fill="#A5A5A5"/>
+    <polygon points="80.0,20.0 128.5,48.0 128.5,104.0 80.0,132.0 31.5,104.0 31.5,48.0" fill="#151718" stroke="#A5A5A5" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="80.0,34.0 116.4,55.0 116.4,97.0 80.0,118.0 43.6,97.0 43.6,55.0" fill="none" stroke="#F4F1ED" stroke-width="3" stroke-linejoin="round" opacity="0.85"/>
+    <rect x="76" y="53" width="8" height="10" rx="2" fill="#C9313B" transform="rotate(0 80 76)"/><rect x="76" y="53" width="8" height="10" rx="2" fill="#C9313B" transform="rotate(45 80 76)"/><rect x="76" y="53" width="8" height="10" rx="2" fill="#C9313B" transform="rotate(90 80 76)"/><rect x="76" y="53" width="8" height="10" rx="2" fill="#C9313B" transform="rotate(135 80 76)"/><rect x="76" y="53" width="8" height="10" rx="2" fill="#C9313B" transform="rotate(180 80 76)"/><rect x="76" y="53" width="8" height="10" rx="2" fill="#C9313B" transform="rotate(225 80 76)"/><rect x="76" y="53" width="8" height="10" rx="2" fill="#C9313B" transform="rotate(270 80 76)"/><rect x="76" y="53" width="8" height="10" rx="2" fill="#C9313B" transform="rotate(315 80 76)"/><circle cx="80" cy="76" r="17" fill="#C9313B"/>
+    <circle cx="80" cy="76" r="7" fill="#151718"/>
+    <circle cx="80" cy="76" r="3" fill="#F4F1ED"/></svg>

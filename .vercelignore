@@ -1,0 +1,16 @@
+# What `vercel deploy` uploads. Unlike .gitignore, this KEEPS backend/prisma/data/snapshot.json
+# (the local data the live database starts with) and backend/uploads (images uploaded locally).
+node_modules
+**/node_modules
+.git
+**/dist
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+reference
+backend/prisma/postgres
+coverage
+.vite
+*.zip
