@@ -11,6 +11,8 @@ export interface PublicUser {
 
 export interface SessionUser extends PublicUser {
   email: string;
+  /** chosen by the person; 'unspecified' = prefer not to say; null = never asked (older accounts) */
+  gender: 'female' | 'male' | 'unspecified' | null;
   heroUrl: string | null;
   bio: string;
   credits: number;
@@ -144,7 +146,15 @@ export interface Ticket {
   ticketClass: string;
 }
 
+/** Outcome of the real confirmation e-mail, as reported by the server (never assumed). */
+export interface EmailDelivery {
+  sent: boolean;
+  reason?: 'not-configured' | 'failed';
+  to: string;
+}
+
 export interface Booking {
+  emailDelivery?: EmailDelivery;
   id: string;
   code: string;
   persons: number;
@@ -158,6 +168,7 @@ export interface Booking {
 }
 
 export interface Participation {
+  emailDelivery?: EmailDelivery;
   id: string;
   code: string;
   fullName: string;

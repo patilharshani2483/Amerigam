@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { competitionApi } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
+import { useToast } from '../../context/ToastContext';
+import { announceEmail } from '../../utils/emailToast';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { SelectField, TextField } from '../../components/common/Field';
@@ -20,7 +22,7 @@ export default function BookTicketPage() {
   const [contactName, setContactName] = useState(user?.displayName ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [phone, setPhone] = useState('');
-  const [holders, setHolders] = useState<string[]>(['', '', '']);
+  const [holders, setHolders] = useState<string[]>(['']);
   const [err, setErr] = useState<ApiError | null>(null);
 
   const n = Number(persons) || 0;
@@ -28,12 +30,14 @@ export default function BookTicketPage() {
   const total = n * price;
   const insufficient = !!user && total > user.credits;
 
+  const toast = useToast();
   const book = useMutation({
     mutationFn: () => competitionApi.book(slug, { persons: n, contactName, email, phone, holders: holders.slice(0, n).map((h) => h.trim()) }),
     onSuccess: async (b) => {
       await refresh();
       void qc.invalidateQueries({ queryKey: ['competition', slug] });
       void qc.invalidateQueries({ queryKey: ['mail'] });
+      announceEmail(toast.show, b.emailDelivery, 'Tickets');
       navigate(`/bookings/${b.id}`, { replace: true });
     },
     onError: (e) => setErr(e instanceof ApiError ? e : null),
@@ -64,7 +68,7 @@ export default function BookTicketPage() {
             onChange={(e) => {
               setPersons(e.target.value);
               const k = Number(e.target.value);
-              setHolders((h) => Array.from({ length: Math.max(3, k) }, (_, i) => h[i] ?? ''));
+              setHolders((h) => Array.from({ length: Math.max(1, k) }, (_, i) => h[i] ?? ''));
             }}
             options={Array.from({ length: Math.min(10, comp.data.seatsLeft ?? 10) }, (_, i) => ({ value: String(i + 1), label: `${i + 1} ${i ? 'Persons' : 'Person'}` }))}
             error={err?.field('persons')}
@@ -72,12 +76,12 @@ export default function BookTicketPage() {
           <TextField label="Your Name" value={contactName} onChange={(e) => setContactName(e.target.value)} autoComplete="name" error={err?.field('contactName')} />
           <TextField label="Your email Id" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" error={err?.field('email')} />
           <TextField label="Your Phone Number" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" error={err?.field('phone')} />
-          {holders.slice(0, Math.max(3, n)).map((h, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: i < Math.max(n, 3) ? 1 : 0.4, y: 0 }}>
+          {/* exactly one name field per selected person (one field before a number is chosen) */}
+          {holders.slice(0, Math.max(1, n)).map((h, i) => (
+            <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               <TextField
                 label={`Person ${i + 1}`}
                 value={h}
-                disabled={!!n && i >= n}
                 placeholder={i === 0 && contactName ? `Person 1 (${contactName})` : `Person ${i + 1}`}
                 onChange={(e) => setHolders((list) => list.map((x, j) => (j === i ? e.target.value : x)))}
               />

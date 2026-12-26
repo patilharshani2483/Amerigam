@@ -1,5 +1,5 @@
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import { mailApi } from '../../api/endpoints';
 import { useAuth } from '../../context/AuthContext';
@@ -34,10 +34,8 @@ function useUnreadMail() {
 }
 
 /**
- * Mobile: an Apple-Music-style floating glass tab bar — icons only, the active tab sits on a
- * soft capsule that glides between tabs, with the "new post" button in its own glass circle
- * beside it. It starts as a left sidebar and can be moved anywhere: drag its grip (or long-press it)
- * to dock it on either edge, at the bottom, or leave it floating (see useMovableDock).
+ * Mobile / tablet: a movable round fan menu. Only the Home circle shows; tap it and Explore, Ranking,
+ * Competition and Profile fan out around it on a half circle, toward whichever side of the screen has room. Drag the grip (or long-press) to move it to either edge, the bottom, or anywhere (useMovableDock).
  * Desktop: left navigation rail.
  */
 export function NavDock({ onCreate }: Props) {
@@ -49,36 +47,111 @@ export function NavDock({ onCreate }: Props) {
   const onProfile = !!user && pathname.startsWith(`/u/${user.username}`);
   const dock = useMovableDock();
 
+  // The mobile menu is a round fan: Home sits on its own, and tapping it fans the other circles out
+  // around it on a half circle (--a, ±66°, staggered by --k). The fan always opens toward the free
+  // part of the screen (--fan-base): right from the left edge, left from the right edge, up from the
+  // bottom; floating, it points away from the nearest edges (diagonally out of a corner).
+  const { edge, x, y } = dock.place;
+  const fanBase = (() => {
+    if (edge === 'left') return 0;
+    if (edge === 'right') return 180;
+    if (edge === 'bottom') return -90;
+    const vx = x < 0.33 ? 1 : x > 0.67 ? -1 : 0;
+    const vy = y < 0.3 ? 1 : y > 0.7 ? -1 : 0;
+    if (!vx && !vy) return x < 0.5 ? 0 : 180;
+    return Math.round((Math.atan2(vy, vx) * 180) / Math.PI);
+  })();
+  // keep the reading order (Explore → Profile) top-to-bottom / left-to-right whichever way it opens
+  const fanSign = Math.cos((fanBase * Math.PI) / 180) < -0.01 || fanBase === 90 ? -1 : 1;
+  const arc = (k: number) => ({ '--a': `${fanSign * (-66 + k * 44)}deg`, '--k': k }) as CSSProperties;
+
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname, edge]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      const t = e.target as Element;
+      // the scrim closes on its own click, so that tap is swallowed instead of reaching the page
+      if (!dock.ref.current?.contains(t) && !t.closest?.('.tabbar-scrim')) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open, dock.ref]);
+  const close = () => setOpen(false);
+  const onHome = (e: MouseEvent) => {
+    if (!open) {
+      e.preventDefault(); // first tap only opens the menu
+      setOpen(true);
+    } else setOpen(false);
+  };
+  const hidden = (show: boolean) => (show ? {} : { 'aria-hidden': true, tabIndex: -1 });
+
   return (
     <>
-      {/* Mobile / tablet tab bar */}
+      {/* Mobile / tablet menu. While it is open, a soft scrim sets it apart from the page; a tap on
+          the scrim only closes the menu (it never reaches the page underneath). */}
+      <div className={cx('tabbar-scrim', open && 'is-on')} aria-hidden="true" onClick={close} />
       <div
         ref={dock.ref}
         className="tabbar"
-        data-edge={dock.place.edge}
-        style={dock.style}
+        data-edge={edge}
+        data-open={String(open)}
+        style={{ ...dock.style, '--fan-base': `${fanBase}deg` } as CSSProperties}
         {...dock.handlers}
       >
+        <svg className="tabbar__arc" viewBox="-1 -1 2 2" aria-hidden="true">
+          <path d="M0.407 -0.914 A1 1 0 0 1 0.407 0.914" vectorEffect="non-scaling-stroke" />
+          <path className="tabbar__comet" d="M0.407 -0.914 A1 1 0 0 1 0.407 0.914" pathLength={1} vectorEffect="non-scaling-stroke" />
+        </svg>
+        {/* glass cradle the Home button sits in, attached to the nearest screen edge */}
+        <span className="tabbar__cradle" aria-hidden="true" />
         <span className="tabbar__grip" role="presentation" title="Drag to move the menu" />
-        <nav className="tabbar__bar glass" aria-label="Primary">
-          {TABS.map((t) => (
-            <NavLink key={t.to} to={t.to} end={'end' in t ? t.end : undefined} className={({ isActive }) => cx('tabbar__item', isActive && 'is-active')} aria-label={t.label}>
+        <nav className="tabbar__bar" aria-label="Primary">
+          {TABS.map((t, i) => (
+            <NavLink
+              key={t.to}
+              to={t.to}
+              end={'end' in t ? t.end : undefined}
+              className={({ isActive }) => cx('tabbar__item', isActive && 'is-active')}
+              aria-label={i === 0 ? (open ? 'Home' : 'Open menu') : t.label}
+              aria-expanded={i === 0 ? open : undefined}
+              {...(i === 0 ? {} : hidden(open))}
+              onClick={i === 0 ? onHome : close}
+              style={i === 0 ? undefined : arc(i - 1)}
+            >
               {({ isActive }) => (
                 <>
-                  {isActive && <motion.span layoutId="tab-pill" className="tabbar__pill" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
                   <Icon name={isActive ? `${t.icon}-fill` : t.icon} size={25} stroke={1.7} />
+                  {i === 0 ? (
+                    <span className="tabbar__fx" aria-hidden="true">
+                      <span className="tabbar__sonar" />
+                      <span className="tabbar__sonar" />
+                      <span className="tabbar__orbit" />
+                    </span>
+                  ) : (
+                    <span className="tabbar__label">{t.label}</span>
+                  )}
                 </>
               )}
             </NavLink>
           ))}
-          <NavLink to={profileTo} className={cx('tabbar__item', onProfile && 'is-active')} aria-label="Profile">
-            {onProfile && <motion.span layoutId="tab-pill" className="tabbar__pill" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
-            <Avatar src={user?.avatarUrl} name={user?.displayName ?? 'Profile'} size={28} className="tabbar__avatar" />
+          <NavLink
+            to={profileTo}
+            className={cx('tabbar__item', onProfile && 'is-active')}
+            aria-label="Profile"
+            {...hidden(open)}
+            onClick={close}
+            style={arc(TABS.length - 1)}
+          >
+            <Avatar src={user?.avatarUrl} name={user?.displayName ?? 'Profile'} size={28} className="tabbar__avatar" glow />
+            <span className="tabbar__label">Profile</span>
           </NavLink>
         </nav>
-        <button className="tabbar__create glass" onClick={onCreate} aria-label="New post">
-          <Icon name="plus" size={24} stroke={2} />
-        </button>
       </div>
 
       {/* Desktop rail */}
@@ -91,7 +164,7 @@ export function NavDock({ onCreate }: Props) {
             <RailLink key={t.to} to={t.to} icon={t.icon} label={t.label} end={'end' in t ? t.end : undefined} />
           ))}
           <NavLink to={profileTo} className={cx('rail__link', onProfile && 'is-active')}>
-            <Avatar src={user?.avatarUrl} name={user?.displayName ?? 'Profile'} size={24} />
+            <Avatar src={user?.avatarUrl} name={user?.displayName ?? 'Profile'} size={26} glow />
             <span>Profile</span>
           </NavLink>
         </div>
@@ -108,7 +181,7 @@ export function NavDock({ onCreate }: Props) {
         {user && (
           <div className="rail__me">
             <NavLink to={profileTo} className="rail__me-link" aria-label="Your profile">
-              <Avatar src={user.avatarUrl} name={user.displayName} size={40} />
+              <Avatar src={user.avatarUrl} name={user.displayName} size={40} glow online />
               <span className="grow t-sm t-muted">{user.credits.toLocaleString()} CAP</span>
             </NavLink>
             <button

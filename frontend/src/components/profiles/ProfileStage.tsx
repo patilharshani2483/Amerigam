@@ -10,7 +10,7 @@ import { AnimatedCounter } from '../animations/AnimatedCounter';
  * "Profile 1" / "Profile 9": the full-figure hero standing in front of two soft blob
  * panels with the four stats. Layers move at different depths with the pointer.
  */
-export function ProfileStage({ profile }: { profile: Profile }) {
+export function ProfileStage({ profile, onChooseAvatar }: { profile: Profile; onChooseAvatar?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const mx = useMotionValue(0);
@@ -42,7 +42,13 @@ export function ProfileStage({ profile }: { profile: Profile }) {
           <img src={profile.heroUrl} alt={profile.displayName} draggable={false} />
         ) : (
           <div className="pstage__avatar">
-            <Avatar src={profile.avatarUrl} name={profile.displayName} size={190} />
+            <Avatar src={profile.avatarUrl} name={profile.displayName} size={190} glow online={profile.isMe} />
+            {/* own profile without a photo or avatar yet: invite the person to pick one (never guessed) */}
+            {profile.isMe && !profile.avatarUrl && onChooseAvatar && (
+              <button type="button" className="btn btn--accent btn--sm pstage__choose" onClick={onChooseAvatar}>
+                Choose your avatar
+              </button>
+            )}
           </div>
         )}
       </motion.div>

@@ -4,11 +4,14 @@ import { AnimatePresence } from 'framer-motion';
 import { NavDock } from '../navigation/NavDock';
 import { PageTransition } from './PageTransition';
 import { Composer } from '../feed/Composer';
+import { AvatarPrompt } from '../profiles/AvatarPrompt';
+import { usePointerFx } from '../../hooks/usePointerFx';
 
 /** Authenticated chrome: navigation + routed page with depth transitions + global composer. */
 export function AppShell() {
   const location = useLocation();
   const [composing, setComposing] = useState(false);
+  usePointerFx();
   return (
     <div className="shell">
       <NavDock onCreate={() => setComposing(true)} />
@@ -20,6 +23,7 @@ export function AppShell() {
         </AnimatePresence>
       </main>
       <Composer open={composing} onClose={() => setComposing(false)} />
+      <AvatarPrompt />
     </div>
   );
 }

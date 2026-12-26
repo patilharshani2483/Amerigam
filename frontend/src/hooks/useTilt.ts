@@ -24,6 +24,8 @@ export function useTilt<T extends HTMLElement>(max = 10) {
         el.style.setProperty('--rx', `${(0.5 - py) * max * 2}deg`);
         el.style.setProperty('--gx', `${px * 100}%`);
         el.style.setProperty('--gy', `${py * 100}%`);
+        el.style.setProperty('--px', (px - 0.5).toFixed(3));
+        el.style.setProperty('--py', (py - 0.5).toFixed(3));
       });
     },
     [max, reduce],
@@ -36,6 +38,8 @@ export function useTilt<T extends HTMLElement>(max = 10) {
     el.dataset.active = 'false';
     el.style.setProperty('--rx', '0deg');
     el.style.setProperty('--ry', '0deg');
+    el.style.setProperty('--px', '0');
+    el.style.setProperty('--py', '0');
   }, []);
 
   return { ref, onPointerMove, onPointerLeave };

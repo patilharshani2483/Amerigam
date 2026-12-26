@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { competitionApi } from '../../api/endpoints';
 import { ApiError } from '../../api/client';
+import { useToast } from '../../context/ToastContext';
+import { announceEmail } from '../../utils/emailToast';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { TextField } from '../../components/common/Field';
@@ -23,12 +25,14 @@ export default function ParticipatePage() {
   const [err, setErr] = useState<ApiError | null>(null);
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
 
+  const toast = useToast();
   const submit = useMutation({
     mutationFn: () => competitionApi.participate(slug, { ...v, age: Number(v.age), teamName: v.type === 'TEAM' ? v.teamName : undefined }),
     onSuccess: async (p) => {
       await refresh();
       void qc.invalidateQueries({ queryKey: ['competition', slug] });
       void qc.invalidateQueries({ queryKey: ['mail'] });
+      announceEmail(toast.show, p.emailDelivery, 'Pass details');
       navigate(`/participations/${p.id}`, { replace: true });
     },
     onError: (e) => setErr(e instanceof ApiError ? e : null),

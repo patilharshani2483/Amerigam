@@ -7,6 +7,7 @@ import { ApiError } from '../utils/ApiError';
 import { ok, created } from '../utils/response';
 import { parse } from '../utils/validate';
 import { checkEmailSchema, googleSchema, loginSchema, registerSchema } from '../validators/auth.validators';
+import { defaultAvatarFor, normaliseGender, storedGender } from '../services/avatar.service';
 import { availableUsername, hashPassword, sessionUserSelect, startingCredits, verifyPassword } from '../services/auth.service';
 
 const googleClient = env.GOOGLE_CLIENT_ID ? new OAuth2Client(env.GOOGLE_CLIENT_ID) : null;
@@ -37,12 +38,15 @@ export async function register(req: Request, res: Response) {
   if (emailTaken) throw ApiError.conflict('An account with this email already exists');
   if (usernameTaken) throw new ApiError(409, 'USERNAME_TAKEN', 'That username is taken');
 
+  const gender = normaliseGender(input.gender);
   const user = await prisma.user.create({
     data: {
       email: input.email,
       passwordHash: await hashPassword(input.password),
       username: input.username,
       displayName: input.displayName,
+      gender: storedGender(input.gender),
+      avatarUrl: defaultAvatarFor(gender, input.username),
       credits: startingCredits(),
       termsAcceptedAt: new Date(),
     },

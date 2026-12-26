@@ -81,7 +81,7 @@ export default function ProfilePage() {
       {profile.isError && <ErrorState error={profile.error} onRetry={() => void profile.refetch()} />}
       {p && (
         <>
-          {!params.get('tab') && <ProfileStage profile={p} />}
+          {!params.get('tab') && <ProfileStage profile={p} onChooseAvatar={() => setEditing(true)} />}
           <div ref={sectionRef} className="profile__section">
             <ProfileCard profile={p} onShare={() => void share()} onMenu={() => setMenu(true)} onFollow={() => (user ? follow.mutate() : navigate('/login'))} onMessage={() => (user ? setMessaging(true) : navigate('/login'))} followPending={follow.isPending} />
             <div className="profile__grid">

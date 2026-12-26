@@ -238,13 +238,516 @@
   width: 54px;
   height: 54px;
 }
-/* docked as a sidebar: the page makes room so nothing sits underneath it */
+/* Round fan menu (mobile/tablet, wherever it is moved): Home sits on its own; the other circles are
+   stacked under it and, once Home is tapped, fan out around it on a half circle over a dotted track.
+   --fan-base (set by NavDock) points the fan at the free side of the screen; --a is each circle's
+   angle within the fan and --k its order (staggers the pop-out). */
+.tabbar__arc {
+  display: none;
+}
+.tabbar[data-open] {
+  --arc-size: 48px;
+  --fan-r: 84px;
+  --fan-base: 0deg;
+  display: block;
+  width: var(--arc-size);
+  height: var(--arc-size);
+  gap: 0;
+}
+/* keep the open fan on screen */
+.tabbar[data-open][data-edge='left'],
+.tabbar[data-open][data-edge='right'] {
+  top: clamp(calc(var(--fan-r) + 64px), var(--dock-y, 50%), calc(100% - var(--fan-r) - 64px));
+}
+.tabbar[data-open][data-edge='free'] {
+  top: clamp(calc(var(--arc-size) + 40px), var(--dock-y, 50%), calc(100% - var(--arc-size) - 40px));
+  left: clamp(calc(var(--fan-r) + 60px), var(--dock-x, 50%), calc(100% - var(--fan-r) - 60px));
+}
+.tabbar[data-open] .tabbar__bar {
+  display: contents;
+}
+/* the grip sits beside Home, a quarter turn from the way the fan opens (above it for an edge fan,
+   to its side for a bottom fan), turned to match */
+.tabbar[data-open] .tabbar__grip {
+  --ga: calc(var(--fan-base) - 90deg);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 18px;
+  margin: 0;
+  translate: calc(-50% + cos(var(--ga)) * (var(--arc-size) / 2 + 14px)) calc(-50% + sin(var(--ga)) * (var(--arc-size) / 2 + 14px));
+  rotate: var(--fan-base);
+  transition: opacity 200ms ease;
+}
+.tabbar[data-open] .tabbar__grip::before {
+  width: 26px;
+  height: 5px;
+}
+/* the grip steps aside while the fan is open */
+.tabbar[data-open='true'] .tabbar__grip {
+  opacity: 0;
+  pointer-events: none;
+}
+.tabbar[data-open] .tabbar__item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  flex: none;
+  width: var(--arc-size);
+  height: var(--arc-size);
+  border-radius: 50%;
+  background: rgba(36, 38, 40, 0.86);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  translate: calc(cos(var(--fan-base) + var(--a, 0deg)) * var(--fan-r)) calc(sin(var(--fan-base) + var(--a, 0deg)) * var(--fan-r));
+}
+.tabbar[data-open] .tabbar__item:first-child {
+  translate: none;
+  z-index: 2;
+}
+.tabbar[data-open] .tabbar__item.is-active {
+  border-color: rgba(201, 49, 59, 0.55);
+}
+.tabbar[data-open] .tabbar__arc {
+  display: block;
+  position: absolute;
+  left: calc(50% - var(--fan-r));
+  top: calc(50% - var(--fan-r));
+  width: calc(var(--fan-r) * 2);
+  height: calc(var(--fan-r) * 2);
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+  z-index: -1;
+  transform: rotate(var(--fan-base));
+}
+.tabbar__arc path {
+  fill: none;
+  stroke: rgba(244, 241, 237, 0.3);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+}
+/* folded: everything but Home tucks in under it */
+.tabbar[data-open='false'] .tabbar__item:not(:first-child) {
+  translate: 0 0;
+  opacity: 0;
+  scale: 0.3;
+  pointer-events: none;
+}
+.tabbar[data-open='false'] > .tabbar__arc {
+  opacity: 0;
+}
+/* the Home circle is the menu button: a soft red ring while the menu is open */
+.tabbar[data-open='true'] .tabbar__item:first-child {
+  box-shadow: 0 0 0 3px rgba(201, 49, 59, 0.35), 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+/* scrim behind the open side menu */
+.tabbar-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-dock) - 1);
+  background: rgba(21, 23, 24, 0.62);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+.tabbar-scrim.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* the Home launcher: a slowly turning dashed red ring and a small arrow that says "opens" */
+.tabbar[data-open] .tabbar__item:first-child::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(201, 49, 59, 0.7);
+  animation: spin 14s linear infinite;
+  pointer-events: none;
+  transition: opacity 260ms ease, inset 260ms ease;
+}
+.tabbar[data-open='true'] .tabbar__item:first-child::before {
+  inset: -3px;
+  opacity: 0;
+}
+/* curved ")))" waves beside the folded Home circle: they ripple outward, hinting that the menu
+   opens along the curve; they fade away once it is open */
+.tabbar__item > .tabbar__waves {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 2px);
+  width: 18px;
+  height: 62px;
+  margin-top: -31px;
+  overflow: visible;
+  pointer-events: none;
+  /* turn around Home's centre to face the way the fan opens */
+  transform-origin: calc(var(--arc-size) / -2 - 2px) 50%;
+  rotate: var(--fan-base);
+  transition: opacity 220ms ease;
+}
+.tabbar__waves path {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  animation: tab-wave 2.4s ease-in-out infinite;
+}
+.tabbar__waves path:nth-child(2) {
+  stroke-width: 2;
+  animation-delay: 0.25s;
+}
+.tabbar__waves path:nth-child(3) {
+  stroke-width: 1.6;
+  animation-delay: 0.5s;
+}
+@keyframes tab-wave {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.tabbar[data-open='true'] .tabbar__item > .tabbar__waves {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabbar[data-open] .tabbar__item:first-child::before,
+  .tabbar__waves path {
+    animation: none;
+  }
+  .tabbar__waves path {
+    opacity: 0.5;
+  }
+}
+/* names beside the circles while the side menu is open */
+.tabbar__label {
+  --la: calc(var(--fan-base) + var(--a, 0deg));
+  --ld: calc(var(--arc-size) / 2 + 2px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(36, 38, 40, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--c-ivory);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  opacity: 0;
+  /* the label's near edge faces the circle, wherever on the fan the circle sits */
+  translate: calc(cos(var(--la)) * var(--ld) - 50% + cos(var(--la)) * 50%) calc(sin(var(--la)) * var(--ld) - 50% + sin(var(--la)) * 50%);
+  transition:
+    opacity 220ms ease calc(var(--k, 0) * 45ms + 120ms),
+    translate 260ms ease calc(var(--k, 0) * 45ms + 120ms);
+}
+.tabbar[data-open='true'] .tabbar__label {
+  --ld: calc(var(--arc-size) / 2 + 8px);
+  opacity: 1;
+}
+.tabbar[data-open] .tabbar__item:first-child .tabbar__label {
+  display: none;
+}
+.tabbar[data-open='false'] .tabbar__label {
+  transition-delay: 0ms;
+}
+.tabbar .is-active .tabbar__label {
+  color: var(--c-white);
+  border-color: rgba(201, 49, 59, 0.6);
+}
+/* very small phones: slimmer labels so every one stays on screen */
+@media (max-width: 379.98px) {
+  .tabbar__label {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  .tabbar[data-open='true'] .tabbar__label {
+    --ld: calc(var(--arc-size) / 2 + 5px);
+  }
+}
+/* ── fan menu effects ──────────────────────────────────────────────
+   Circles spin out of Home on a springy curve, Home sends out a red burst and turns once, the track
+   swings into place, labels sharpen in from a blur; once open the circles float gently, the active
+   one breathes a red glow, hover lifts and wiggles, a tap presses in. */
+.tabbar[data-edge][data-open] .tabbar__item,
+.tabbar[data-edge][data-open] > .tabbar__create {
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  rotate: 0deg;
+  transition:
+    color 200ms ease,
+    border-color 200ms ease,
+    opacity 260ms ease calc(var(--k, 0) * 50ms),
+    scale 520ms var(--spring) calc(var(--k, 0) * 50ms),
+    rotate 560ms var(--spring) calc(var(--k, 0) * 50ms),
+    translate 560ms var(--spring) calc(var(--k, 0) * 50ms),
+    box-shadow 240ms ease;
+}
+.tabbar[data-edge][data-open='false'] .tabbar__item:not(:first-child),
+.tabbar[data-edge][data-open='false'] > .tabbar__create {
+  rotate: -140deg;
+  transition-duration: 200ms, 200ms, 180ms, 220ms, 240ms, 260ms, 200ms;
+  transition-delay: 0ms;
+  transition-timing-function: ease-in;
+}
+/* gentle float once the fan is out (transform is free: position uses translate) */
+.tabbar[data-edge][data-open='true'] .tabbar__item:not(:first-child),
+.tabbar[data-edge][data-open='true'] > .tabbar__create {
+  animation: fan-float 3.4s ease-in-out calc(700ms + var(--k, 0) * 220ms) infinite alternate;
+}
+@keyframes fan-float {
+  from {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: translateY(2.5px);
+  }
+}
+/* the active page breathes a soft red glow */
+.tabbar[data-edge][data-open='true'] .tabbar__item.is-active:not(:first-child) {
+  animation:
+    fan-float 3.4s ease-in-out calc(700ms + var(--k, 0) * 220ms) infinite alternate,
+    fan-glow 2.4s ease-in-out infinite;
+}
+@keyframes fan-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(201, 49, 59, 0.35), 0 0 12px rgba(201, 49, 59, 0.25), 0 8px 22px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(201, 49, 59, 0.55), 0 0 22px rgba(201, 49, 59, 0.55), 0 8px 22px rgba(0, 0, 0, 0.45);
+  }
+}
+/* Home: turns once and sends out a red burst ring as the fan opens */
+.tabbar[data-edge][data-open] .tabbar__item:first-child > svg {
+  transition: transform 560ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tabbar[data-edge][data-open='true'] .tabbar__item:first-child > svg {
+  transform: rotate(360deg) scale(1.06);
+}
+.tabbar[data-edge][data-open] .tabbar__item:first-child::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--c-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.tabbar[data-edge][data-open='true'] .tabbar__item:first-child::after {
+  animation: fan-burst 700ms ease-out both;
+}
+@keyframes fan-burst {
+  from {
+    opacity: 0.8;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 2.3;
+  }
+}
+/* the dotted track swings into place */
+.tabbar[data-edge][data-open] > .tabbar__arc {
+  transition:
+    opacity 360ms ease 140ms,
+    rotate 620ms cubic-bezier(0.34, 1.56, 0.64, 1) 60ms;
+}
+.tabbar[data-edge][data-open='false'] > .tabbar__arc {
+  rotate: -40deg;
+  transition-delay: 0ms;
+  transition-duration: 160ms;
+}
+/* labels sharpen in from a soft blur */
+.tabbar[data-open] .tabbar__label {
+  filter: blur(4px);
+  transition:
+    opacity 240ms ease calc(var(--k, 0) * 50ms + 420ms),
+    translate 320ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--k, 0) * 50ms + 420ms),
+    filter 320ms ease calc(var(--k, 0) * 50ms + 420ms);
+}
+.tabbar[data-open='true'] .tabbar__label {
+  filter: none;
+}
+.tabbar[data-open='false'] .tabbar__label {
+  transition-duration: 120ms;
+  transition-delay: 0ms;
+}
+/* hover: lift, red rim, icon wiggle; press: sink in */
+@media (hover: hover) and (pointer: fine) {
+  .tabbar[data-edge][data-open='true'] .tabbar__item:hover,
+  .tabbar[data-edge][data-open='true'] > .tabbar__create:hover,
+  .tabbar[data-edge][data-open='false'] .tabbar__item:first-child:hover {
+    scale: 1.12;
+    border-color: rgba(201, 49, 59, 0.6);
+    box-shadow: 0 0 0 3px rgba(201, 49, 59, 0.18), 0 0 18px rgba(201, 49, 59, 0.35), 0 12px 26px rgba(0, 0, 0, 0.55);
+    transition-delay: 0ms;
+  }
+  .tabbar[data-edge][data-open='true'] .tabbar__item:not(:first-child):hover > svg,
+  .tabbar[data-edge][data-open='true'] .tabbar__item:hover > .avatar,
+  .tabbar[data-edge][data-open='true'] > .tabbar__create:hover > svg {
+    animation: fan-wiggle 480ms ease;
+  }
+}
+@keyframes fan-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-12deg) scale(1.08);
+  }
+  65% {
+    transform: rotate(8deg) scale(1.08);
+  }
+}
+.tabbar[data-edge][data-open] .tabbar__item:active,
+.tabbar[data-edge][data-open] > .tabbar__create:active {
+  scale: 0.9;
+  transition-delay: 0ms;
+  transition-duration: 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabbar[data-edge][data-open] .tabbar__item,
+  .tabbar[data-edge][data-open] > .tabbar__create,
+  .tabbar[data-edge][data-open] .tabbar__item:first-child::after,
+  .tabbar[data-edge][data-open] .tabbar__item > svg,
+  .tabbar[data-open] .tabbar__label {
+    animation: none !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  .tabbar[data-edge][data-open='false'] .tabbar__item:not(:first-child),
+  .tabbar[data-edge][data-open='false'] > .tabbar__create,
+  .tabbar[data-edge][data-open='false'] > .tabbar__arc {
+    rotate: 0deg;
+  }
+}
+/* ── fan menu polish ───────────────────────────────────────────────
+   Smoothness: the moving circles drop their own backdrop blur (the scrim already blurs the page)
+   and are promoted to their own layers, so phones animate them on the GPU without jank.
+   Effects: each icon draws itself in like a pen stroke and pops, the active page gets a red arc
+   orbiting its circle, a tap sends out a ripple, and the folded Home circle breathes. */
+.tabbar[data-open] .tabbar__item:not(:first-child) {
+  background: rgba(36, 38, 40, 0.96);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  will-change: translate, scale, rotate, opacity;
+  backface-visibility: hidden;
+}
+/* icon draw-in + pop (backwards fill: once done the icon is back to its normal, undashed self) */
+.tabbar[data-open='true'] .tabbar__item:not(:first-child) > svg {
+  animation: fan-icon-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--k, 0) * 60ms + 220ms) backwards;
+}
+.tabbar[data-open='true'] .tabbar__item:not(:first-child) > svg :is(path, circle, line, polyline, polygon, rect) {
+  animation: fan-icon-draw 760ms cubic-bezier(0.65, 0, 0.35, 1) calc(var(--k, 0) * 60ms + 180ms) backwards;
+}
+.tabbar[data-open='true'] .tabbar__item:not(:first-child) > .avatar {
+  animation: fan-icon-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--k, 0) * 60ms + 220ms) backwards;
+}
+@keyframes fan-icon-pop {
+  from {
+    scale: 0.35;
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes fan-icon-draw {
+  from {
+    stroke-dasharray: 90;
+    stroke-dashoffset: 90;
+    fill-opacity: 0;
+  }
+  70% {
+    fill-opacity: 0;
+  }
+  to {
+    stroke-dasharray: 90;
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+}
+/* active page: a red arc orbits its circle */
+.tabbar[data-open] .tabbar__item.is-active:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--c-accent);
+  border-right-color: rgba(201, 49, 59, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.tabbar[data-open='true'] .tabbar__item.is-active:not(:first-child)::before {
+  opacity: 1;
+  transition-delay: 520ms;
+  animation: spin 2.2s linear infinite;
+}
+/* tap ripple: snaps in while pressed, then spreads out and fades on release */
+.tabbar[data-open] .tabbar__item:not(:first-child)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(244, 241, 237, 0.22);
+  opacity: 0;
+  scale: 1.6;
+  pointer-events: none;
+  transition:
+    opacity 480ms ease,
+    scale 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tabbar[data-open] .tabbar__item:not(:first-child):active::after {
+  opacity: 1;
+  scale: 0.7;
+  transition-duration: 0s;
+}
+/* the folded Home circle breathes a soft red glow */
+.tabbar[data-open='false'] .tabbar__item:first-child {
+  animation: fan-breathe 3s ease-in-out infinite;
+}
+@keyframes fan-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(201, 49, 59, 0), 0 8px 22px rgba(0, 0, 0, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(201, 49, 59, 0.14), 0 0 20px rgba(201, 49, 59, 0.35), 0 8px 22px rgba(0, 0, 0, 0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabbar[data-open] .tabbar__item > svg,
+  .tabbar[data-open] .tabbar__item > svg *,
+  .tabbar[data-open] .tabbar__item > .avatar,
+  .tabbar[data-open] .tabbar__item::before,
+  .tabbar[data-open] .tabbar__item:first-child {
+    animation: none !important;
+  }
+}
+/* docked as a sidebar: the page makes room for the Home launcher only — the open menu floats
+   over the page on its scrim */
 @media (max-width: 1023.98px) {
   html[data-dock='left'] .shell__main {
-    padding-left: calc(74px + env(safe-area-inset-left));
+    padding-left: calc(80px + env(safe-area-inset-left));
   }
   html[data-dock='right'] .shell__main {
-    padding-right: calc(74px + env(safe-area-inset-right));
+    padding-right: calc(80px + env(safe-area-inset-right));
   }
 }
 
@@ -353,6 +856,7 @@
   bottom: calc(var(--dock-h) + 28px + var(--safe-b));
   z-index: var(--z-toast);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
   width: min(420px, calc(100% - 32px));
   pointer-events: none;
@@ -368,6 +872,8 @@
   font-weight: 500;
   font-size: var(--fs-sm);
   box-shadow: var(--sh-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .toast--error {
   background: var(--c-accent);
@@ -2608,6 +3114,102 @@ a.mail__sender:hover {
   }
 }
 
+/* ── Headline card (updated Home mockup) ─────────────────────────────────────
+   A portrait poster with a thin ivory frame, a round bookmark top-right and a full-width dark
+   "Watch Now" bar along the bottom; small dots under it, the active one a white pill. */
+.stage-card {
+  border: 2px solid var(--c-ivory);
+  border-radius: 26px;
+}
+/* the poster stays still so the controls sit exactly over the mockup's own */
+.stage-card__img img {
+  animation: none;
+}
+.stage-layer.is-morphing .stage-card {
+  border-width: 1px;
+}
+.stage-card__shade {
+  background: linear-gradient(180deg, transparent 70%, rgba(21, 23, 24, 0.35));
+}
+.stage-card__controls {
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+.stage-card__controls > * {
+  pointer-events: auto;
+}
+.stage-card__watch {
+  position: absolute;
+  left: 3.2%;
+  right: 3.2%;
+  bottom: 2.8%;
+  justify-content: center;
+  height: 12%;
+  max-height: 56px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: rgba(21, 23, 24, 0.62);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--c-white);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+.stage-card__watch:hover {
+  background: rgba(21, 23, 24, 0.78);
+}
+.stage-card__save {
+  position: absolute;
+  top: 2.8%;
+  right: 3.8%;
+  width: 15.9%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(21, 23, 24, 0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--c-white);
+  transition: transform 220ms var(--ease-spring), background-color 220ms ease;
+}
+.stage-card__save:hover {
+  transform: scale(1.06);
+}
+.stage-card__save:active {
+  transform: scale(0.92);
+}
+.stage-dots,
+.stage-chrome[data-side='true'] .stage-dots {
+  gap: 5px;
+  min-width: 0;
+  height: 14px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.stage-dots button {
+  width: 6px;
+  height: 6px;
+  background: rgba(165, 165, 165, 0.55);
+}
+.stage-dots button.is-active,
+.stage-dots button.is-auto {
+  width: 18px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.stage-dots button.is-active:not(.is-auto),
+.stage-dots button.is-auto::after {
+  background: var(--c-white);
+}
+@media (max-width: 374px) {
+  .stage-card__watch {
+    font-size: 16px;
+  }
+}
+
 /* Side-layout post with no side text: the arched image stands alone, larger. */
 .post__side.is-solo {
   grid-template-columns: minmax(0, 240px);
@@ -2736,4 +3338,1127 @@ a.mail__sender:hover {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* ═══ Feed polish: posts unveil as they scroll in, lift on hover, light sweeps across photos ═══ */
+.post {
+  transition: background-color 300ms ease;
+}
+/* scroll-driven unveil (Chrome / Edge): the frame opens up and the photo settles from a gentle zoom */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .post__media > .smart-img {
+      animation: post-frame-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+    .post__media .smart-img img {
+      animation: post-photo-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+    .post__actions {
+      animation: post-actions-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+@keyframes post-frame-in {
+  from {
+    clip-path: inset(6% 5% round 24px);
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(0 0 round 24px);
+    opacity: 1;
+  }
+}
+@keyframes post-photo-in {
+  from {
+    transform: scale(1.14);
+    filter: brightness(0.7) saturate(0.7);
+  }
+  to {
+    transform: scale(1);
+    filter: none;
+  }
+}
+@keyframes post-actions-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+/* action icons pop on hover and squash on tap */
+.post__actions .icon-btn,
+.post__respect {
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 200ms ease,
+    background-color 200ms ease;
+}
+@media (hover: hover) {
+  .post__actions .icon-btn:hover,
+  .post__respect:hover {
+    transform: translateY(-2px) scale(1.14);
+  }
+}
+.post__actions .icon-btn:active,
+.post__respect:active {
+  transform: scale(0.86);
+}
+.post__respect.is-on svg {
+  animation: post-respect-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes post-respect-pop {
+  0% {
+    transform: scale(0.6) rotate(-12deg);
+  }
+  60% {
+    transform: scale(1.3) rotate(6deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+/* ═══ Fan menu: smoother spring + a red comet that runs along the arc as it opens ═══ */
+.tabbar[data-edge][data-open] .tabbar__bar > .tabbar__item:not(:first-child) {
+  transition-timing-function: linear(0, 0.22 6%, 0.66 16%, 1.02 27%, 1.12 35%, 1.1 42%, 1.03 54%, 0.99 66%, 1 100%);
+}
+.tabbar__comet {
+  fill: none;
+  stroke: var(--c-accent) !important;
+  stroke-width: 3 !important;
+  stroke-linecap: round;
+  stroke-dasharray: 0.16 1 !important;
+  stroke-dashoffset: 0.16;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px rgba(201, 49, 59, 0.9));
+}
+.tabbar[data-open='true'] .tabbar__comet {
+  animation: fan-comet 900ms cubic-bezier(0.4, 0, 0.2, 1) 120ms both;
+}
+@keyframes fan-comet {
+  0% {
+    stroke-dashoffset: 0.16;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+/* icons get a soft top light, like polished glass discs */
+.tabbar[data-open] .tabbar__item {
+  background-image: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 60%);
+}
+.tabbar[data-open] .tabbar__item.is-active {
+  background-image: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.28), transparent 60%);
+}
+
+/* ═══ Desktop rail: icons glide and bounce on hover ═══ */
+.rail__link > svg,
+.rail__link > .avatar {
+  transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (hover: hover) {
+  .rail__link:hover > svg,
+  .rail__link:hover > .avatar {
+    transform: translateX(3px) scale(1.14) rotate(-6deg);
+  }
+}
+.rail__link.is-active > svg {
+  animation: rail-icon-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes rail-icon-in {
+  0% {
+    transform: scale(0.7);
+  }
+  60% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabbar__comet,
+  .rail__link.is-active > svg,
+  .post__respect.is-on svg {
+    animation: none !important;
+  }
+}
+
+/* ═══ Image FX ══════════════════════════════════════════════════════════════════════════════
+   Shared by feed photos (MediaFx + usePointerFx) and TiltCard (posters, explore, galleries):
+   a blurred copy of the photo glows behind it, a light follows the cursor and sweeps across on
+   hover, the photo zooms with a little parallax, and a thin red/ivory edge travels round the frame.
+   Palette only: ivory light, red accent, dark shadows. */
+@property --fx-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.post__media {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(0);
+  transition:
+    transform 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 500ms ease;
+}
+.post__media[data-active='true'] {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px);
+  transition:
+    transform 120ms linear,
+    box-shadow 500ms ease;
+  box-shadow: 0 26px 50px -12px rgba(0, 0, 0, 0.75);
+}
+.post__media > .smart-img {
+  position: relative;
+  z-index: 1;
+  border-radius: inherit;
+  transform: none !important;
+}
+.post__media .smart-img img,
+.tilt .smart-img img {
+  transform-origin: 50% 50%;
+  transition:
+    scale 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 500ms ease,
+    filter 600ms ease;
+}
+.post__media[data-active='true'] .smart-img img,
+.tilt[data-active='true'] .smart-img img {
+  scale: 1.07;
+  translate: calc(var(--px, 0) * -16px) calc(var(--py, 0) * -16px);
+  transition:
+    scale 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 160ms linear,
+    opacity 500ms ease,
+    filter 600ms ease;
+}
+/* cinema backlight: the photo itself, blurred, glowing softly behind the frame */
+.fx-ambient {
+  position: absolute;
+  inset: 8% 6% -4%;
+  z-index: -1;
+  border-radius: inherit;
+  background-size: cover;
+  background-position: center;
+  filter: blur(26px) saturate(1.3);
+  opacity: 0.32;
+  transform: translateZ(0);
+  transition:
+    opacity 600ms ease,
+    inset 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.post__media[data-active='true'] .fx-ambient {
+  opacity: 0.6;
+  inset: 6% 2% -8%;
+}
+/* moving light + a sweep of reflection on hover */
+.fx-light {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, 0.2), transparent 46%),
+    linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.14) 50%, transparent 60%) 160% 0 / 260% 100% no-repeat,
+    linear-gradient(180deg, transparent 62%, rgba(21, 23, 24, 0.38));
+  mix-blend-mode: soft-light;
+  opacity: 0.55;
+  transition:
+    opacity 400ms ease,
+    background-position 0s;
+}
+.post__media[data-active='true'] .fx-light {
+  opacity: 1;
+  background-position: 0 0, -60% 0, 0 0;
+  transition:
+    opacity 400ms ease,
+    background-position 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* the travelling red/ivory edge */
+.fx-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from var(--fx-angle), transparent 0 52%, rgba(201, 49, 59, 0.95) 68%, var(--c-ivory) 76%, rgba(201, 49, 59, 0.95) 84%, transparent 100%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  opacity: 0;
+  animation: fx-spin 3.4s linear infinite paused;
+  transition: opacity 450ms ease;
+  pointer-events: none;
+}
+[data-active='true'] > .fx-edge {
+  opacity: 1;
+  animation-play-state: running;
+}
+@keyframes fx-spin {
+  to {
+    --fx-angle: 360deg;
+  }
+}
+/* TiltCard: deeper shadow and a faint red floor glow while it is being tilted */
+.tilt {
+  transition:
+    transform 500ms var(--ease-out),
+    box-shadow 500ms ease;
+}
+.tilt[data-active='true'] {
+  box-shadow:
+    0 28px 54px -14px rgba(0, 0, 0, 0.8),
+    0 18px 40px -22px rgba(201, 49, 59, 0.55);
+}
+/* shimmer while an image loads, then a soft blur-to-sharp reveal */
+.smart-img picture {
+  display: contents;
+}
+.smart-img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(244, 241, 237, 0.07) 50%, transparent 70%) -150% 0 / 200% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+.smart-img[data-loaded='false']::after {
+  opacity: 1;
+  animation: img-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes img-shimmer {
+  to {
+    background-position: 250% 0;
+  }
+}
+.smart-img[data-loaded='false'] img {
+  filter: blur(14px);
+}
+.smart-img img {
+  transition:
+    opacity 500ms ease,
+    filter 600ms ease;
+}
+.smart-img__fallback {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(201, 49, 59, 0.14), transparent 60%),
+    var(--c-surface);
+}
+.smart-img__fallback span {
+  max-width: 80%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-edge,
+  .smart-img::after {
+    animation: none !important;
+  }
+  .post__media,
+  .post__media[data-active='true'] {
+    transform: none;
+  }
+}
+
+/* ═══ Streaming-style Home ═════════════════════════════════════════════════════════════════
+   Ambient backdrop tinted by the headline in front · sound toggle + title on the playing card ·
+   "Trending now" shelf of competition posters above the feed. */
+.home {
+  position: relative;
+}
+/* a soft pool of the front headline's colours behind the card: no edges anywhere, it melts into the page */
+.home-ambient {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 105vh;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 200ms linear;
+  -webkit-mask-image: radial-gradient(ellipse 58% 50% at 50% 46%, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 100%);
+  mask-image: radial-gradient(ellipse 58% 50% at 50% 46%, #000 0%, rgba(0, 0, 0, 0.55) 45%, transparent 100%);
+}
+/* over the headline card the header is see-through so the glow has no edge; it turns solid with the ticker */
+.home-head {
+  transition: background-color 300ms ease, transform var(--dur-3) var(--ease-out);
+}
+.home-head:not(.is-condensed) {
+  background-color: transparent;
+}
+/* the feed sits above the glow */
+.home .feed {
+  position: relative;
+  z-index: 1;
+}
+.home-ambient__layer {
+  position: absolute;
+  inset: -12%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(64px) saturate(1.6) brightness(0.75);
+  opacity: 0.55;
+  transform: translateZ(0);
+}
+
+/* sound toggle, top-left on the playing card (mirrors the bookmark) */
+.stage-card__sound {
+  position: absolute;
+  top: 2.8%;
+  left: 3.8%;
+  width: 15.9%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(21, 23, 24, 0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--c-white);
+  transition: transform 220ms var(--ease-spring), background-color 220ms ease;
+}
+.stage-card__sound:hover {
+  transform: scale(1.06);
+}
+.stage-card__sound:active {
+  transform: scale(0.92);
+}
+.stage-card__sound.is-on {
+  background: rgba(201, 49, 59, 0.85);
+}
+.stage-card__eq {
+  display: none;
+  align-items: flex-end;
+  gap: 3px;
+  height: 16px;
+}
+.stage-card__eq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c-white);
+  transform-origin: bottom;
+  animation: eq-bar 900ms ease-in-out infinite;
+}
+.stage-card__eq i:nth-child(2) {
+  animation-delay: -300ms;
+}
+.stage-card__eq i:nth-child(3) {
+  animation-delay: -600ms;
+}
+.stage-card__sound.is-on svg {
+  display: none;
+}
+.stage-card__sound.is-on .stage-card__eq {
+  display: flex;
+}
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* title + one line over the playing clip */
+.stage-card__info {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: calc(2.8% + 12% + 12px);
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 500ms ease,
+    transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.stage-card__video.is-playing ~ .stage-card__info {
+  opacity: 1;
+  transform: none;
+  transition-delay: 250ms;
+}
+.stage-card__video.is-playing ~ .stage-card__shade {
+  background: linear-gradient(180deg, transparent 42%, rgba(21, 23, 24, 0.82) 90%);
+}
+.is-morphing .stage-card__info {
+  opacity: 0 !important;
+}
+.stage-card__title {
+  font-family: var(--font-display);
+  font-size: clamp(17px, 5vw, 22px);
+  line-height: 1.15;
+  color: var(--c-white);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.stage-card__sub {
+  font-size: 13px;
+  color: rgba(244, 241, 237, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* "Trending now" shelf */
+.shelf {
+  margin: 0 0 6px;
+}
+.shelf__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 var(--page-x);
+}
+.shelf__title {
+  font-size: var(--fs-lg);
+  color: var(--c-ivory);
+}
+.shelf__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-sm);
+  color: var(--c-text-muted, #a5a5a5);
+  transition: color 200ms ease, gap 200ms ease;
+}
+.shelf__all:hover {
+  color: var(--c-ivory);
+  gap: 6px;
+}
+.shelf__track {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 var(--page-x);
+  padding: 28px var(--page-x) 30px;
+  margin-top: -12px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 48px), transparent);
+}
+.shelf__track::-webkit-scrollbar {
+  display: none;
+}
+.shelf__card {
+  position: relative;
+  flex: none;
+  width: clamp(116px, 30vw, 150px);
+  aspect-ratio: 2 / 3;
+  border-radius: 18px;
+  scroll-snap-align: start;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  transform-origin: 50% 60%;
+  transition:
+    transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 450ms ease;
+  animation: shelf-in 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.shelf__card:first-child {
+  transform-origin: 0 60%;
+}
+.shelf__card:last-child {
+  transform-origin: 100% 60%;
+}
+.shelf__card > .smart-img {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.shelf__card > .smart-img img {
+  transition: scale 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* big outlined rank number, top-10 style */
+.shelf__rank {
+  position: absolute;
+  left: 8px;
+  bottom: -6px;
+  z-index: 1;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(21, 23, 24, 0.35);
+  -webkit-text-stroke: 2px var(--c-ivory);
+  text-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+  transition: opacity 300ms ease, transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.shelf__info {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  padding: 30px 10px 10px;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(180deg, transparent, rgba(21, 23, 24, 0.94) 45%);
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 350ms ease,
+    transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.shelf__cat {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-accent);
+}
+.shelf__name {
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--c-white);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.shelf__date {
+  font-size: 11px;
+  color: rgba(244, 241, 237, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (hover: hover) {
+  .shelf__card:hover,
+  .shelf__card:focus-visible {
+    z-index: 2;
+    transform: scale(1.14) translateY(-4px);
+    box-shadow:
+      0 24px 44px -10px rgba(0, 0, 0, 0.8),
+      0 0 0 1.5px rgba(244, 241, 237, 0.5);
+  }
+  .shelf__card:hover > .smart-img img {
+    scale: 1.06;
+  }
+  .shelf__card:hover .shelf__info,
+  .shelf__card:focus-visible .shelf__info {
+    opacity: 1;
+    transform: none;
+  }
+  .shelf__card:hover .shelf__rank {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.shelf__card:active {
+  transform: scale(0.97);
+}
+@keyframes shelf-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf__card,
+  .stage-card__eq i {
+    animation: none !important;
+  }
+  .home-ambient__layer {
+    filter: blur(70px);
+  }
+}
+
+/* ═══ Headline card: clean frame ═════════════════════════════════════════════════════════
+   Front card: crisp ivory edge, one deep soft shadow and a faint top light. The two cards
+   behind lose the bright edge and sink back, so the stack reads calmly. */
+.stage-card {
+  border-color: rgba(244, 241, 237, 0.22);
+  box-shadow: 0 16px 30px -14px rgba(0, 0, 0, 0.8);
+  transition: border-color 400ms ease;
+}
+.stage-card.is-front {
+  border-color: var(--c-ivory);
+  box-shadow:
+    0 30px 60px -22px rgba(0, 0, 0, 0.95),
+    0 12px 24px -12px rgba(0, 0, 0, 0.6);
+}
+.stage-card.is-front::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 12%);
+  pointer-events: none;
+}
+.stage-layer.is-morphing .stage-card,
+.stage-layer.is-morphing .stage-card.is-front {
+  border-color: rgba(244, 241, 237, 0.6);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+.stage-layer.is-morphing .stage-card.is-front::before {
+  opacity: 0;
+}
+/* round buttons: solid dark glass with a hairline ring */
+.stage-card__save,
+.stage-card__sound {
+  background: rgba(21, 23, 24, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.stage-card__sound.is-on {
+  background: var(--c-accent);
+}
+/* Watch Now: a red play disc leading the label */
+.stage-card__watch {
+  gap: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.stage-card__play {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  color: var(--c-white);
+  box-shadow: 0 0 0 4px rgba(201, 49, 59, 0.22);
+  transition: transform 300ms var(--ease-spring), box-shadow 300ms ease;
+}
+.stage-card__play svg {
+  margin-left: 2px;
+}
+.stage-card__watch:hover .stage-card__play {
+  transform: scale(1.1);
+  box-shadow: 0 0 0 6px rgba(201, 49, 59, 0.28);
+}
+/* title over the clip: a short red rule above it, tighter type */
+.stage-card__info {
+  gap: 5px;
+}
+.stage-card__info::before {
+  content: '';
+  width: 26px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c-accent);
+  margin-bottom: 3px;
+}
+.stage-card__title {
+  font-size: clamp(16px, 4.4vw, 20px);
+  -webkit-line-clamp: 1;
+}
+.stage-card__sub {
+  font-size: 12px;
+}
+.home-ambient__layer {
+  opacity: 0.38;
+}
+
+/* Trending posters share the same ivory edge and depth */
+.shelf__card {
+  box-shadow:
+    0 0 0 1px rgba(244, 241, 237, 0.14),
+    0 14px 28px -10px rgba(0, 0, 0, 0.7);
+}
+.shelf__card > .smart-img::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 16%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-card.is-front {
+    animation: none;
+  }
+}
+
+/* ═══ Home launcher surroundings ══════════════════════════════════════════════════════════
+   A glass cradle hugging the screen edge, a red radar sweep instead of the dashed ring, an
+   ivory satellite in orbit and soft sonar rings that invite a tap. Everything turns with
+   --fan-base, so it looks right on any edge or corner. */
+.tabbar__cradle {
+  display: none;
+}
+.tabbar[data-open] .tabbar__cradle {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--arc-size) + 48px);
+  height: calc(var(--arc-size) + 20px);
+  border-radius: 999px;
+  translate: -50% -50%;
+  transform: rotate(var(--fan-base)) translateX(-16px);
+  background:
+    linear-gradient(90deg, rgba(21, 23, 24, 0.2), rgba(36, 38, 40, 0.9) 60%),
+    rgba(36, 38, 40, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 0 0 1px rgba(244, 241, 237, 0.08),
+    inset -10px 0 18px -14px rgba(201, 49, 59, 0.7),
+    0 10px 26px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transition:
+    opacity 350ms ease,
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tabbar[data-open='true'] .tabbar__cradle {
+  opacity: 0;
+  transform: rotate(var(--fan-base)) translateX(-30px) scale(0.85);
+}
+/* radar sweep ring (replaces the dashed ring) */
+.tabbar[data-open] .tabbar__item:first-child::before {
+  inset: -7px;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, rgba(201, 49, 59, 0.15) 70%, rgba(201, 49, 59, 0.95) 99%, var(--c-ivory) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+  animation: spin 2.6s linear infinite;
+}
+.tabbar__fx {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+/* sonar rings, only while folded */
+.tabbar__sonar {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(201, 49, 59, 0.55);
+  opacity: 0;
+  animation: tab-sonar 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.tabbar__sonar + .tabbar__sonar {
+  animation-delay: 1.6s;
+}
+@keyframes tab-sonar {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+.tabbar[data-open='true'] .tabbar__sonar {
+  animation: none;
+  opacity: 0;
+}
+/* the satellite: a glowing ivory dot on its own orbit */
+.tabbar__orbit {
+  position: absolute;
+  inset: -13px;
+  border-radius: 50%;
+  animation: spin 6s linear infinite reverse;
+}
+.tabbar__orbit::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--c-ivory);
+  box-shadow:
+    0 0 6px 1px rgba(244, 241, 237, 0.9),
+    0 0 14px 3px rgba(201, 49, 59, 0.6);
+}
+.tabbar[data-open='true'] .tabbar__orbit {
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+/* the launcher itself: a lit dark disc with a soft red core light */
+.tabbar[data-open] .tabbar__item:first-child {
+  background:
+    radial-gradient(circle at 50% 120%, rgba(201, 49, 59, 0.45), transparent 60%),
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.14), transparent 60%),
+    rgba(36, 38, 40, 0.92);
+}
+.tabbar[data-open] .tabbar__item:first-child:hover .tabbar__orbit {
+  animation-duration: 1.6s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabbar__sonar,
+  .tabbar__orbit,
+  .tabbar[data-open] .tabbar__item:first-child::before {
+    animation: none !important;
+  }
+}
+
+/* ═══ Open fan: no connecting line ═════════════════════════════════════════════════════════
+   The dotted track and the comet are gone; instead a soft glass dial (a half-ring band) sits
+   behind the icons, so they read as one control. It turns with --fan-base like the rest. */
+.tabbar__arc path,
+.tabbar__comet {
+  display: none !important;
+}
+.tabbar[data-open] .tabbar__arc {
+  --band: calc(var(--arc-size) / 2 + 10px);
+  left: calc(50% - var(--fan-r) - var(--band));
+  top: calc(50% - var(--fan-r) - var(--band));
+  width: calc((var(--fan-r) + var(--band)) * 2);
+  height: calc((var(--fan-r) + var(--band)) * 2);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent calc(var(--fan-r) - var(--band)), rgba(36, 38, 40, 0.72) calc(var(--fan-r) - var(--band) + 2px), rgba(36, 38, 40, 0.6) calc(var(--fan-r) + var(--band) - 3px), rgba(244, 241, 237, 0.12) calc(var(--fan-r) + var(--band) - 1px), transparent calc(var(--fan-r) + var(--band)));
+  -webkit-mask-image: linear-gradient(90deg, transparent 50%, #000 62%);
+  mask-image: linear-gradient(90deg, transparent 50%, #000 62%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.tabbar[data-open='false'] .tabbar__arc {
+  opacity: 0;
+  scale: 0.6;
+}
+.tabbar[data-open='true'] .tabbar__arc {
+  opacity: 1;
+  scale: 1;
+}
+.tabbar[data-open] .tabbar__arc {
+  transition:
+    opacity 380ms ease,
+    scale 520ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* ═══ Premium avatars ═══════════════════════════════════════════ */
+.avatar {
+  isolation: isolate;
+  box-shadow:
+    0 0 0 1.5px rgba(244, 241, 237, 0.14),
+    0 6px 14px -6px rgba(0, 0, 0, 0.65);
+  transition:
+    transform var(--dur-2) var(--ease-spring),
+    box-shadow var(--dur-2);
+}
+/* 3D depth: soft top-left light + a little shade underneath, on top of the photo */
+.avatar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 30% 18%, rgba(255, 255, 255, 0.16), transparent 46%),
+    radial-gradient(100% 70% at 50% 110%, rgba(0, 0, 0, 0.28), transparent 60%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.avatar img {
+  object-position: 50% 30%; /* faces sit in the upper third: never cut a face off at the top */
+}
+a:hover > .avatar,
+a:hover > .avatar-wrap > .avatar,
+a:focus-visible > .avatar,
+.avatar:hover {
+  transform: translateY(-1px) scale(1.04);
+  box-shadow:
+    0 0 0 2px rgba(201, 49, 59, 0.6),
+    0 10px 22px -8px rgba(201, 49, 59, 0.55);
+}
+.avatar--glow {
+  box-shadow:
+    0 0 0 2px var(--c-primary),
+    0 0 0 3.5px rgba(201, 49, 59, 0.85),
+    0 0 18px 2px rgba(201, 49, 59, 0.32),
+    0 8px 18px -8px rgba(0, 0, 0, 0.7);
+}
+/* neutral default (no photo, gender not specified) */
+.avatar--default {
+  background: radial-gradient(circle at 50% 35%, #2e3032, var(--c-secondary) 70%);
+}
+.avatar--default svg {
+  fill: rgba(165, 165, 165, 0.75);
+  translate: 0 6%;
+}
+.avatar-wrap {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+}
+.avatar-wrap > .avatar {
+  width: 100% !important;
+  height: 100% !important;
+}
+.avatar__status {
+  position: absolute; /* sits on the circle edge at 45° (offset set inline from the size) */
+  z-index: 2;
+  border-radius: 50%;
+  background: var(--c-accent);
+  box-shadow: 0 0 0 2.5px var(--c-primary);
+}
+.avatar__status::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--c-accent);
+  animation: avatar-live 2.4s ease-out infinite;
+}
+@keyframes avatar-live {
+  0% { transform: scale(1); opacity: 0.6; }
+  70%, 100% { transform: scale(2.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar__status::after { animation: none; }
+}
+
+/* ═══ Gender picker (sign-up + edit profile) ═══ */
+.gender-pick {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.gender-pick__legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-size: var(--fs-sm);
+  color: var(--c-text-soft);
+}
+.gender-pick--compact .gender-pick__legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.gender-pick__opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gender-pick__opt {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  border: 1px solid rgba(244, 241, 237, 0.16);
+  color: var(--c-text-soft);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-2), border-color var(--dur-2), color var(--dur-2);
+}
+.gender-pick__opt input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.gender-pick__opt:hover {
+  color: var(--c-white);
+}
+.gender-pick__opt.is-on {
+  background: var(--c-accent-soft);
+  border-color: var(--c-accent);
+  color: var(--c-white);
+}
+.gender-pick__opt:has(input:focus-visible) {
+  outline: 2px solid var(--c-white);
+  outline-offset: 2px;
+}
+.edit-avatar__reset {
+  justify-self: start;
+}
+.pstage__avatar {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.pstage__choose {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  translate: -50% 0;
+  white-space: nowrap;
+  box-shadow: var(--sh-accent);
+}
+
+/* ═══ One-time avatar prompt (older accounts) ═══ */
+.avatar-prompt {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  text-align: center;
+  padding-bottom: 6px;
+}
+.avatar-prompt__opts {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+}
+.avatar-prompt__opt {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px 18px 14px;
+  border-radius: 24px;
+  background: var(--c-surface);
+  border: 1px solid rgba(244, 241, 237, 0.12);
+  font-weight: 600;
+  transition: transform var(--dur-2) var(--ease-spring), border-color var(--dur-2), background-color var(--dur-2);
+}
+.avatar-prompt__opt:hover,
+.avatar-prompt__opt:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+.avatar-prompt__opt:disabled {
+  opacity: 0.6;
 }

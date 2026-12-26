@@ -8,6 +8,7 @@ export function TiltCard({ children, className, max = 9, style, glare = true }: 
     <div ref={tilt.ref} onPointerMove={tilt.onPointerMove} onPointerLeave={tilt.onPointerLeave} className={cx('tilt', className)} style={style}>
       {children}
       {glare && <span className="tilt__glare" />}
+      <span className="fx-edge" aria-hidden />
     </div>
   );
 }

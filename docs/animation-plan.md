@@ -20,7 +20,7 @@ Implementation notes:
 - Swap animations use the CSS `translate`/`rotate` properties, which compose with the inline 3D `transform` the morph writes, so both can run at once.
 - On short landscape screens (height < 500 px) the card becomes wide (up to 1.75:1) under the header and the pager moves beside it.
 - Geometry is recomputed on resize and orientation change, and on desktop it is measured against the content column next to the rail.
-- At most 6 headlines are fetched (the server enforces the limit), so the ticker always fits.
+- At most 10 headlines are fetched (the server enforces the limit), so the ticker always fits.
 
 ## 2. Page and component motion (Framer Motion)
 

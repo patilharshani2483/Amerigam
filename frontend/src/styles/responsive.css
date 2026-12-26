@@ -165,7 +165,9 @@
   .shell__main {
     min-width: 0;
   }
-  .tabbar {
+  .tabbar,
+  .tabbar[data-open],
+  .tabbar-scrim {
     display: none;
   }
   .rail {
@@ -395,6 +397,71 @@
   }
 }
 
+/* ═══ Phones: one photo frame for every post ═══════════════════════
+   Regular and side-layout photos share the same frame: the post's full width, 4:3, same corners;
+   any side text follows below the photo. */
+@media (max-width: 767.98px) {
+  .post__body > .post__side {
+    grid-column: 1 / -1;
+  }
+  .post__side,
+  .post__side.is-solo,
+  html[data-dock='left'] .post__side,
+  html[data-dock='right'] .post__side {
+    display: block;
+  }
+  .post__media,
+  .post__media--tall {
+    border-radius: 24px;
+  }
+  .post__media .smart-img,
+  .post__media--tall .smart-img {
+    aspect-ratio: 4 / 3;
+    max-height: none;
+  }
+  .post__media-tag {
+    left: 12px;
+    bottom: 12px;
+  }
+  .post__media-tag .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .post__side-text {
+    margin-top: var(--sp-3);
+  }
+}
+
+/* ═══ Tablet + desktop: one photo frame for every post ═══════════════
+   Every feed photo — regular or side-layout — sits in the same frame: under the text column, its
+   full width, 16:10, same corners. (Phones keep the arched side layout from the mockups.) */
+@media (min-width: 768px) {
+  .post__body > .post__media,
+  .post__body > .post__side {
+    grid-column: 2;
+  }
+  .post__side,
+  .post__side.is-solo {
+    display: block;
+  }
+  .post__media,
+  .post__media--tall {
+    border-radius: 26px;
+  }
+  .post__media .smart-img,
+  .post__media--tall .smart-img {
+    aspect-ratio: 16 / 10;
+    max-height: none;
+  }
+  .post__media-tag {
+    left: 14px;
+    bottom: 14px;
+  }
+  .post__side-text {
+    margin-top: var(--sp-3);
+  }
+}
+
 /* ═══ Desktop polish (rail layout) ═════════════════════════════════ */
 @media (min-width: 1024px) {
   .post__side {
@@ -438,11 +505,26 @@
   .tabbar[data-edge='right'] {
     right: calc(6px + env(safe-area-inset-right));
   }
+  .tabbar[data-open] {
+    --arc-size: 42px;
+    --fan-r: 78px;
+  }
+  .tabbar[data-edge='left'] .tabbar__bar,
+  .tabbar[data-edge='right'] .tabbar__bar {
+    width: auto;
+    padding: 0;
+    gap: 6px;
+  }
+  .tabbar[data-edge='left'] .tabbar__item,
+  .tabbar[data-edge='right'] .tabbar__item {
+    width: var(--arc-size);
+    height: var(--arc-size);
+  }
   html[data-dock='left'] .shell__main {
-    padding-left: calc(58px + env(safe-area-inset-left));
+    padding-left: calc(70px + env(safe-area-inset-left));
   }
   html[data-dock='right'] .shell__main {
-    padding-right: calc(58px + env(safe-area-inset-right));
+    padding-right: calc(70px + env(safe-area-inset-right));
   }
   html[data-dock='left'],
   html[data-dock='right'] {
@@ -456,7 +538,8 @@
   }
   html[data-dock='left'] .home-head__bar .wordmark,
   html[data-dock='right'] .home-head__bar .wordmark {
-    font-size: clamp(20px, 7vw, 28px);
+    font-size: clamp(16px, 5.4vw, 26px);
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -549,4 +632,295 @@
     padding-inline: 12px;
     gap: 6px;
   }
+}
+
+/* Ranking podium on small phones: smaller avatar discs and name tags so all three fit */
+@media (max-width: 379.98px) {
+  .ranking__podium {
+    gap: 6px;
+  }
+  .podium__disc > .avatar {
+    width: 56px !important;
+    height: 56px !important;
+  }
+  .podium--1 .podium__disc > .avatar {
+    width: 62px !important;
+    height: 62px !important;
+  }
+  .podium__name {
+    padding: 3px 9px;
+    font-size: 12px;
+  }
+  .podium--1 .podium__rank {
+    font-size: 76px;
+  }
+}
+
+/* ═══ Narrow phones (≤ 420px, e.g. 320–414px or a phone with large display scaling) ══════════ */
+@media (max-width: 420px) {
+  /* the side menu keeps a slimmer lane so pages get the width back */
+  html[data-dock='left'] .shell__main {
+    padding-left: calc(56px + env(safe-area-inset-left));
+  }
+  html[data-dock='right'] .shell__main {
+    padding-right: calc(56px + env(safe-area-inset-right));
+  }
+  .tabbar__orbit {
+    inset: -10px;
+  }
+  .page-header__title {
+    font-size: clamp(19px, 6.6vw, 26px);
+  }
+}
+
+/* ═══ Post header on phones: full name on line one; @handle · time · AP · ⋯ on line two ═══ */
+@media (max-width: 480px) {
+  .post__head {
+    flex-wrap: wrap;
+    row-gap: 1px;
+    column-gap: 6px;
+  }
+  .post__head .username {
+    display: contents;
+  }
+  .post__head .username__name {
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
+  /* the handle gives way (ellipsis) so time · AP · ⋯ stay on the same second line */
+  .post__head .username__handle {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+/* ═══ Vertical ticket: type scales with the ticket's own width, so it fits any phone ═══ */
+.tv {
+  container-type: inline-size;
+}
+@container (max-width: 300px) {
+  .tv__name {
+    font-size: clamp(15px, 7.4cqi, 1.45rem);
+  }
+  .tv__event {
+    font-size: clamp(13px, 6.4cqi, 1.3rem);
+  }
+  .tv__details {
+    font-size: clamp(10px, 4.4cqi, 11px);
+  }
+  .tv__holder {
+    font-size: clamp(12px, 5.4cqi, 15px);
+  }
+  .tv__stub-name {
+    font-size: clamp(16px, 8cqi, 1.6rem);
+  }
+}
+
+/* ═══ "Next" on ticket / pass pages: on phones it follows the content instead of floating over it ═══ */
+@media (max-width: 600px) {
+  .page-next {
+    position: static;
+    display: flex;
+    width: fit-content;
+    margin: var(--sp-5) auto var(--sp-6);
+  }
+}
+
+/* ═══ Login on phones and tablets: the whole page fits one screen, no scrolling ═══
+   The form keeps its natural height; the collage takes whatever height is left and its
+   cards scale with that height (fixed aspect box, card offsets in %). */
+@media (max-width: 1023.98px) {
+  .login {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    overflow-x: hidden;
+    overflow-y: auto; /* only a safety net for extremely short windows */
+  }
+  .login__collage {
+    height: 100%;
+    width: auto;
+    max-width: min(100%, 560px);
+    aspect-ratio: 390 / 350;
+    justify-self: center;
+    margin: 0 auto;
+  }
+  .login__collage .login__card.c1 { top: -3%; }
+  .login__collage .login__card.c2 { top: 5%; }
+  .login__collage .login__card.c3 { top: 21%; }
+  .login__collage .login__card.c4 { top: 50%; }
+  .login__collage .login__card.c5 { top: 72%; }
+  .login__panel {
+    gap: clamp(8px, 1.8dvh, var(--sp-4));
+    padding-bottom: calc(clamp(12px, 2.4dvh, var(--sp-6)) + var(--safe-b));
+  }
+  .login__title {
+    font-size: clamp(24px, min(8vw, 4.6dvh), 2.6rem);
+    margin-top: 0;
+  }
+  .login__form {
+    gap: clamp(8px, 1.6dvh, var(--sp-4));
+    margin-top: 0;
+  }
+}
+@media (max-width: 1023.98px) and (max-height: 700px) {
+  .login__email {
+    padding: 7px 14px;
+  }
+  .login__continue,
+  .login__google {
+    min-height: 46px;
+    height: 46px;
+  }
+}
+
+/* ═══ Mailbox + people cards on narrow phones ═══ */
+@media (max-width: 420px) {
+  .mail-row {
+    gap: 8px;
+  }
+  .mail-row__top {
+    gap: 6px;
+  }
+  .mail-row__name {
+    font-size: var(--fs-md);
+  }
+  .mail-row__time {
+    font-size: var(--fs-sm);
+  }
+  .mail-row__attachment {
+    max-width: 100%;
+  }
+  .mail-row__attachment svg,
+  .mail-row__attachment img {
+    max-width: 100%;
+    height: auto;
+  }
+  .person-card__name,
+  .person-card strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ═══ Login / sign-up always fits one screen (every width) ═══ */
+/* sign-up: name and @username share one row when there is room */
+@media (min-width: 420px) {
+  .login__fields--register {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+  }
+  .login__fields--register > * {
+    grid-column: 1 / -1;
+  }
+  .login__fields--register > :nth-child(2),
+  .login__fields--register > :nth-child(3) {
+    grid-column: auto;
+  }
+}
+@media (min-width: 1024px) {
+  .login {
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto; /* safety net only for extremely short windows */
+  }
+  .login__panel {
+    padding-block: clamp(10px, 2dvh, 24px);
+  }
+}
+/* shorter screens (laptops with display scaling, phones): tighter spacing, compact controls */
+@media (max-height: 860px) {
+  .login__panel {
+    gap: clamp(6px, 1.3dvh, var(--sp-4));
+  }
+  .login__panel > div:first-child svg {
+    width: 36px;
+    height: 36px;
+  }
+  .login__title {
+    font-size: clamp(22px, 4.6dvh, 2.4rem);
+    line-height: 1.15;
+  }
+  .login__fields {
+    gap: 8px;
+  }
+  .login__email {
+    padding: 6px 14px;
+  }
+  .login__email span,
+  .login__email input {
+    font-size: var(--fs-md);
+  }
+  .login .input {
+    min-height: 40px;
+  }
+  .login .btn--lg {
+    min-height: 46px;
+    height: 46px;
+    font-size: var(--fs-md);
+  }
+  .login__or {
+    font-size: var(--fs-md);
+    line-height: 1.1;
+  }
+  .login .checkbox {
+    line-height: 1.35;
+  }
+}
+
+/* sign-up on short screens: the title carries the brand, so the logo mark steps aside to keep everything on one screen */
+@media (max-height: 760px) {
+  .login:has(.login__fields--register) .login__panel > div:first-child {
+    display: none;
+  }
+  .login__fields--register .gender-pick__opt {
+    min-height: 34px;
+  }
+}
+
+/* ═══ Sticky page header: solid behind the title, soft fade below, so scrolled content never shows through the title ═══ */
+.page-header {
+  background: var(--c-bg);
+}
+.page-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 18px;
+  background: linear-gradient(var(--c-bg), rgba(21, 23, 24, 0));
+  pointer-events: none;
+}
+
+/* ═══ Ticket preview on tablets / desktops: the whole ticket fits the screen height ═══ */
+@media (min-width: 768px) and (max-height: 820px) {
+  .tv { zoom: 0.86; }
+}
+@media (min-width: 768px) and (max-height: 720px) {
+  .tv { zoom: 0.76; }
+}
+@media (min-width: 768px) and (max-height: 640px) {
+  .tv { zoom: 0.68; }
+}
+
+/* ═══ Mail view: tickets centred; Reply / Forward sit on a solid fade so the receipt never shows through them ═══ */
+.mail-att__tickets {
+  justify-items: center;
+}
+.mail__actions::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -40px;
+  right: -40px;
+  top: -28px;
+  bottom: -28px;
+  background: linear-gradient(rgba(21, 23, 24, 0), var(--c-bg) 42%);
+  pointer-events: none;
+}
+.mail__actions--single {
+  grid-template-columns: minmax(0, 360px);
+  justify-content: center;
 }

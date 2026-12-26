@@ -12,6 +12,7 @@ import { parse } from '../utils/validate';
 import { memorySchema, updateProfileSchema } from '../validators/content.validators';
 import { postInclude, publicUserSelect, serializePost } from '../services/serializers';
 import { rankOf, userStats } from '../services/stats.service';
+import { defaultAvatarFor, isDefaultAvatar, normaliseGender, storedGender } from '../services/avatar.service';
 import { notify } from '../services/notification.service';
 import { award } from '../services/achievement.service';
 import { sessionUserSelect } from '../services/auth.service';
@@ -48,13 +49,20 @@ export async function profile(req: Request, res: Response) {
 }
 
 export async function updateMe(req: Request, res: Response) {
-  const input = parse(updateProfileSchema, req.body);
+  const { gender: genderInput, resetAvatar, ...input } = parse(updateProfileSchema, req.body);
   const files = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+  const current = await prisma.user.findUniqueOrThrow({ where: { id: me(req).id }, select: { username: true, gender: true, avatarUrl: true } });
+  const gender = genderInput === undefined ? normaliseGender(current.gender) : normaliseGender(genderInput);
+  // an uploaded photo always wins; otherwise keep the default avatar in step with the chosen gender
+  let avatarUrl: string | null | undefined;
+  if (files.avatar?.[0]) avatarUrl = fileUrl(files.avatar[0]);
+  else if (resetAvatar || (genderInput !== undefined && isDefaultAvatar(current.avatarUrl))) avatarUrl = defaultAvatarFor(gender, current.username);
   const user = await prisma.user.update({
     where: { id: me(req).id },
     data: {
       ...input,
-      ...(files.avatar?.[0] ? { avatarUrl: fileUrl(files.avatar[0]) } : {}),
+      ...(genderInput !== undefined ? { gender: storedGender(genderInput) } : {}),
+      ...(avatarUrl !== undefined ? { avatarUrl } : {}),
       ...(files.hero?.[0] ? { heroUrl: fileUrl(files.hero[0]) } : {}),
     },
     select: sessionUserSelect,

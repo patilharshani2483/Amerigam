@@ -20,6 +20,7 @@ model User {
   username      String   @unique
   displayName   String
   avatarUrl     String?
+  gender        String? // "female" | "male" as chosen at sign-up; null = not specified (neutral avatar)
   heroUrl       String? // full-figure image for the profile stage
   bio           String   @default("")
   about         String   @default("")

@@ -42,7 +42,7 @@ export function tickerGeometry(colW: number): StageGeometry {
 }
 
 /** Headline card shape from the mockups (almost square, 44px corners). */
-const CARD_RATIO = 1.04;
+const CARD_RATIO = 1.37; // portrait poster card (updated Home mockup)
 
 interface Props {
   headlines: Headline[];
@@ -50,6 +50,8 @@ interface Props {
   onToggleSave: (h: Headline) => void;
   /** Reports morph progress 0..1 so the page can show the ticker / fade the feed. */
   onProgress: (p: number) => void;
+  /** Reports the headline in front, e.g. to tint the page with its colours. */
+  onFrontChange?: (h: Headline) => void;
 }
 
 interface Dims {
@@ -67,6 +69,8 @@ interface Dims {
   chromeX: number;
   chromeY: number;
   short: boolean;
+  /** Top of the feed (the spacer's bottom edge) in page coordinates. */
+  feedTopDoc: number;
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -74,7 +78,7 @@ const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 /** How long each headline stays in front before auto-swapping. */
 export const AUTO_MS = 4500;
 
-export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: Props) {
+export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onFrontChange }: Props) {
   const reduce = useReducedMotion();
   const spacerRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
@@ -83,6 +87,25 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: P
   const dimsRef = useRef<Dims | null>(null);
   const progressRef = useRef(0);
   const [front, setFront] = useState(0);
+  // sound: clips start muted (browsers only allow muted autoplay); the speaker button turns sound on
+  const [muted, setMuted] = useState(true);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = muted;
+    if (!muted)
+      void v.play().catch(() => {
+        // the browser refused sound: stay muted and keep the clip running
+        v.muted = true;
+        setMuted(true);
+        void v.play().catch(() => {});
+      });
+  }, [muted, front]);
+  useEffect(() => {
+    const h = headlines[front];
+    if (h) onFrontChange?.(h);
+  }, [front, headlines, onFrontChange]);
   const frontRef = useRef(0);
   const [spacer, setSpacer] = useState(560);
   const [interactive, setInteractive] = useState(true);
@@ -121,9 +144,9 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: P
       }
       top0 = headerTotal + Math.max(24, (vh - headerTotal - cardH - 90) * 0.3);
       chromeX = PAD;
-      chromeY = top0 + cardH + 30;
+      chromeY = top0 + cardH + 14;
     }
-    const spacerH = Math.max(top0 + cardH + 96 - headerTotal, short ? vh - headerTotal : 0);
+    const spacerH = Math.max(top0 + cardH + 38 - headerTotal, short ? vh - headerTotal : 0);
     dimsRef.current = {
       colLeft: rect.left,
       colW,
@@ -138,6 +161,7 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: P
       chromeX,
       chromeY,
       short,
+      feedTopDoc: rect.top + window.scrollY + spacerH,
     };
     setSpacer(spacerH);
   }, []);
@@ -156,16 +180,27 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: P
     layer.style.visibility = raw >= 1 ? 'hidden' : 'visible';
     layer.dataset.idle = raw < 0.02 ? 'true' : 'false';
 
+    // Keep the deck attached to the feed: the eased morph alone would rush the cards up much faster
+    // than the page scrolls, leaving a wide empty band above the posts. The front card's bottom may
+    // lead the feed's top by at most the gap it had at rest, shrinking to exactly the gap the ticker
+    // has, so the deck still lands on the ticker at progress 1.
+    const feedTop = d.feedTopDoc - window.scrollY;
+    const gap0 = d.feedTopDoc - (d.top0 + d.cardH);
+    const gapEnd = d.feedTopDoc - d.distance - (HEADER_H + 8 + d.geo.pillH);
+    const gap = lerp(gap0, gapEnd, raw);
+    const frontBottom = lerp(d.top0, HEADER_H + 8, p) + lerp(d.cardH, d.geo.pillH, p);
+    const lift = raw > 0 && raw < 1 ? Math.max(0, feedTop - gap - frontBottom) : 0;
+
     cardRefs.current.forEach((el, i) => {
       if (!el) return;
       const depth = (i - frontRef.current + n) % n; // 0 = front
       // the card sliding out keeps its full-size front slot (on top) until it has left
       const leaving = raw < 0.02 && el.dataset.swap === 'out';
-      const visibleDepth = leaving ? 0 : Math.min(depth, 3);
+      const visibleDepth = leaving ? 0 : Math.min(depth, 2);
       // stack (rest) state — streaming-app deck: cards behind are a little smaller, vertically
-      // centred and peek out as slim strips on the right (14px each), slightly dimmed.
-      const sScale = 1 - visibleDepth * 0.06;
-      const sx = d.left0 + d.cardW * (1 - sScale) + visibleDepth * 14;
+      // centred and peek out as two clean strips on the right (15px each), dimmed with depth.
+      const sScale = 1 - visibleDepth * 0.07;
+      const sx = d.left0 + d.cardW * (1 - sScale) + visibleDepth * 15;
       const sy = d.top0 + (d.cardH * (1 - sScale)) / 2;
       const sRot = 0;
       // ticker (target) state
@@ -174,21 +209,21 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: P
       const w = lerp(d.cardW, d.geo.pillW, p);
       const h = lerp(d.cardH, d.geo.pillH, p);
       const x = lerp(sx, tx, p);
-      const y = lerp(sy, ty, p);
+      const y = lerp(sy, ty, p) + lift;
       const scale = lerp(sScale, 1, p);
       const rot = lerp(sRot, 0, p);
       el.style.width = `${w}px`;
       el.style.height = `${h}px`;
-      el.style.borderRadius = `${lerp(44, 18, p)}px`;
+      el.style.borderRadius = `${lerp(26, 18, p)}px`;
       el.style.transform = `translate3d(${x}px, ${y}px, 0) perspective(1100px) rotateY(${rot}deg) scale(${scale})`;
       el.style.zIndex = String(raw > 0.02 ? n - i : el.dataset.swap === 'out' ? n + 1 : n - depth);
-      el.style.opacity = depth > 3 && raw < 0.3 && !leaving ? '0' : '1';
-      el.style.setProperty('--dim', String(raw < 0.02 ? Math.min(visibleDepth, 3) * 0.16 : 0));
+      el.style.opacity = depth > 2 && raw < 0.3 && !leaving ? '0' : '1';
+      el.style.setProperty('--dim', String(raw < 0.02 ? visibleDepth * 0.28 : 0));
     });
 
     if (chromeRef.current) {
       chromeRef.current.style.opacity = String(Math.max(0, 1 - raw * 4));
-      chromeRef.current.style.transform = `translate3d(${d.chromeX}px, ${d.chromeY - raw * 60}px, 0)`;
+      chromeRef.current.style.transform = `translate3d(${d.chromeX}px, ${d.chromeY - raw * 60 + lift}px, 0)`;
       chromeRef.current.dataset.side = d.short ? 'true' : 'false';
     }
     onProgress(raw);
@@ -347,10 +382,11 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: P
               onClick={() => !interactive && onOpen(h)}
             >
               <SmartImage src={h.imageUrl} alt={h.title} eager={i < 2} className="stage-card__img" />
-              {/* Hotstar-style living hero: the front card plays its clip muted on loop over the poster */}
+              {/* living hero: the front card plays its clip muted on loop over the poster */}
               {isFront && h.mediaUrl && !reduce && /\.(mp4|webm)$/i.test(h.mediaUrl) && (
                 <video
                   key={h.mediaUrl}
+                  ref={videoRef}
                   className="stage-card__video"
                   src={h.mediaUrl}
                   poster={h.imageUrl ?? undefined}
@@ -364,24 +400,45 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: P
                 />
               )}
               <div className="stage-card__shade" />
-              {/* magazine-cover type, like an editorial cover line */}
-              <p className="stage-card__kicker" aria-hidden>
-                {h.title}
-              </p>
+              {/* title + one line, fading in once the clip covers the poster */}
+              {isFront && (
+                <div className="stage-card__info" aria-hidden>
+                  <b className="stage-card__title">{h.title}</b>
+                  {h.subtitle && <span className="stage-card__sub">{h.subtitle}</span>}
+                </div>
+              )}
               {isFront && (
                 <div className="stage-card__controls">
-                  <button className="stage-card__watch glass" onClick={() => onOpen(h)} tabIndex={interactive ? 0 : -1}>
-                    <Icon name="play" size={22} />
-                    <span>Watch Now</span>
+                  <button className="stage-card__watch" onClick={() => onOpen(h)} tabIndex={interactive ? 0 : -1}>
+                    <span className="stage-card__play" aria-hidden>
+                      <Icon name="play" size={14} />
+                    </span>
+                    Watch Now
                   </button>
+                  {h.mediaUrl && !reduce && (
+                    <button
+                      className={cx('stage-card__sound', !muted && 'is-on')}
+                      onClick={() => setMuted((m) => !m)}
+                      aria-label={muted ? 'Turn sound on' : 'Mute'}
+                      aria-pressed={!muted}
+                      tabIndex={interactive ? 0 : -1}
+                    >
+                      <Icon name={muted ? 'volume-off' : 'volume'} size={20} stroke={1.7} />
+                      <span className="stage-card__eq" aria-hidden>
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                    </button>
+                  )}
                   <button
-                    className={cx('stage-card__save glass', h.saved && 'is-on')}
+                    className={cx('stage-card__save', h.saved && 'is-on')}
                     onClick={() => onToggleSave(h)}
                     aria-label={h.saved ? 'Remove bookmark' : 'Bookmark headline'}
                     aria-pressed={!!h.saved}
                     tabIndex={interactive ? 0 : -1}
                   >
-                    <Icon name={h.saved ? 'bookmark-fill' : 'bookmark'} size={20} stroke={1.4} />
+                    <Icon name={h.saved ? 'bookmark-fill' : 'bookmark'} size={22} stroke={1.6} />
                   </button>
                 </div>
               )}
@@ -389,7 +446,7 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: P
           );
         })}
         <div ref={chromeRef} className="stage-chrome">
-          <div className="stage-dots glass" role="tablist" aria-label="Choose headline">
+          <div className="stage-dots" role="tablist" aria-label="Choose headline">
             {headlines.map((h, i) => (
               <button
                 key={i === front ? `${h.id}-on-${front}` : h.id}
@@ -405,7 +462,6 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress }: P
               />
             ))}
           </div>
-          <span className="stage-hint t-xs t-faint">Scroll for your feed</span>
         </div>
       </div>
     </>

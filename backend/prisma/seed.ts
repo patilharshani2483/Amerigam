@@ -201,12 +201,16 @@ async function main() {
   // ── Headlines (admin only, max 6 live) ──────────────────────────────
   await prisma.headline.createMany({
     data: [
-      { title: 'One shot. One goal.', subtitle: 'Night matches, last-minute penalties and the roar that follows.', imageUrl: `${IMG}/headlines/headline-goal.jpg`, mediaUrl: '/assets/videos/headline-goal.mp4', position: 0, authorId: admin.id },
-      { title: 'With great power comes great responsibility', subtitle: 'Captains, leaders and the weight of the armband.', imageUrl: `${IMG}/headlines/headline-responsibility.jpg`, mediaUrl: '/assets/videos/headline-responsibility.mp4', position: 1, authorId: admin.id },
-      { title: 'If you started it, finish it.', subtitle: 'The final laps that decided the championship.', imageUrl: `${IMG}/headlines/headline-finish-it.jpg`, mediaUrl: '/assets/videos/headline-finish-it.mp4', position: 2, authorId: admin.id },
+      { title: 'One shot. One goal.', subtitle: 'Night matches, last-minute penalties and the roar that follows.', imageUrl: `${IMG}/headlines/headline-goal.jpg`, mediaUrl: '/assets/videos/headline-goal.mp4', position: 2, authorId: admin.id },
+      { title: 'With great power comes great responsibility', subtitle: 'Captains, leaders and the weight of the armband.', imageUrl: `${IMG}/headlines/headline-responsibility.jpg`, mediaUrl: '/assets/videos/headline-responsibility.mp4', position: 0, authorId: admin.id },
+      { title: 'If you started it, finish it.', subtitle: 'The final laps that decided the championship.', imageUrl: `${IMG}/headlines/headline-finish-it.jpg`, mediaUrl: '/assets/videos/headline-finish-it.mp4', position: 1, authorId: admin.id },
       { title: 'Ride beyond limits', subtitle: 'Desert trails, dust and full throttle.', imageUrl: `${IMG}/headlines/headline-ride.jpg`, mediaUrl: '/assets/videos/headline-ride.mp4', position: 3, authorId: admin.id },
       { title: 'Feel the drop', subtitle: 'Festival nights where the whole crowd moves as one.', imageUrl: `${IMG}/headlines/headline-drop.jpg`, mediaUrl: '/assets/videos/headline-drop.mp4', position: 4, authorId: admin.id },
       { title: 'Game on', subtitle: 'Esports finals season: every click counts.', imageUrl: `${IMG}/headlines/headline-game-on.jpg`, mediaUrl: '/assets/videos/headline-game-on.mp4', position: 5, authorId: admin.id },
+      { title: 'Born to race', subtitle: 'Red lines, tight corners and nothing but the road ahead.', imageUrl: `${IMG}/headlines/headline-race.jpg`, mediaUrl: '/assets/videos/headline-race.mp4', position: 6, authorId: admin.id },
+      { title: 'Own the court', subtitle: 'Late-night runs where every bucket counts.', imageUrl: `${IMG}/headlines/headline-court.jpg`, mediaUrl: '/assets/videos/headline-court.mp4', position: 7, authorId: admin.id },
+      { title: 'Celebrate every win', subtitle: 'Big nights, bright skies and the moments we share.', imageUrl: `${IMG}/headlines/headline-celebrate.jpg`, mediaUrl: '/assets/videos/headline-celebrate.mp4', position: 8, authorId: admin.id },
+      { title: 'No limits', subtitle: 'Ramps, rails and the tricks that took a thousand falls.', imageUrl: `${IMG}/headlines/headline-skate.jpg`, mediaUrl: '/assets/videos/headline-skate.mp4', position: 9, authorId: admin.id },
     ],
   });
 
@@ -226,14 +230,14 @@ async function main() {
   await post(u.michaeljackson.id, 'The jacket. The stage. The moment.', 'post-red-jacket.jpg', 70);
   await post(u.maxverstappen.id, 'Off-season energy. Fly high.', 'post-red-dunk.jpg', 120);
   await post(u.maxverstappen.id, 'Just do it — street court sessions with the team.', 'post-street-court.jpg', 200);
-  await post(u.maxverstappen.id, 'Coastal drive before the next race week.', 'post-coastal-car.jpg', 260);
+  await post(u.maxverstappen.id, 'Coastal drive before the next race week.', 'post-sunset-supercar.jpg', 260);
   await post(u['kabir.mk14'].id, 'Sunset with the crew 🐈‍⬛', 'post-anime-cat.jpg', 50);
   await post(u.taylorswift.id, 'Open roads and new chapters.', 'post-anime-car.jpg', 80);
   await post(u['rohan.dance'].id, 'Long roads, longer rehearsals.', 'post-desert-road.jpg', 90);
   await post(u['aarav.mehta'].id, 'Race weekend in the city. Flags everywhere.', 'post-forest-flags.jpg', 140);
 
   // Max's profile gallery mirrors "Profile With Photos": include the moonwalk spotlight too.
-  await post(u.maxverstappen.id, 'Legends inspire legends.', 'post-moonwalk-spotlight.jpg', 300);
+  await post(u.maxverstappen.id, 'Legends inspire legends.', 'post-race-dashboard.jpg', 300);
 
   // Respect, reposts and saves on the two feed posts from "Home Page with Post"
   const fans = ['ramaks', 'aarav.mehta', 'devpatel', 'rohan.dance', 'kabir.mk14', 'armansahil', 'sahilchauhan'];

@@ -192,10 +192,13 @@ export default function MailPage() {
       )}
 
       {t && (
-        <div className="mail__actions">
-          <button className="btn btn--accent btn--lg" onClick={() => setReplying(true)} disabled={first?.sender.username === 'amerigam.events'}>
-            <Icon name="reply" size={22} /> Reply
-          </button>
+        /* automated mails (Amerigam Events) cannot be replied to, so only Forward is offered there */
+        <div className={first?.sender.username === 'amerigam.events' ? 'mail__actions mail__actions--single' : 'mail__actions'}>
+          {first?.sender.username !== 'amerigam.events' && (
+            <button className="btn btn--accent btn--lg" onClick={() => setReplying(true)}>
+              <Icon name="reply" size={22} /> Reply
+            </button>
+          )}
           <button className="btn btn--surface btn--lg" onClick={() => setForwarding(true)}>
             <Icon name="forward" size={22} /> Forward
           </button>

@@ -129,6 +129,25 @@ const PATHS: Record<string, ReactNode> = {
       <rect x="15.75" y="8.5" width="5" height="12" rx="1.6" fill="currentColor" />
     </>
   ),
+  /* podium with a star above the winner's step (Ranking header) */
+  podium: (
+    <>
+      <path d="M3.5 20.5v-5.5h5.5v5.5M9 20.5V10.5h6v10M15 20.5v-7.5h5.5v7.5M2.5 20.5h19" />
+      <path d="m12 2.6.95 1.95 2.1.3-1.52 1.48.36 2.1L12 7.44l-1.89.99.36-2.1-1.52-1.48 2.1-.3z" />
+    </>
+  ),
+  volume: (
+    <>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+    </>
+  ),
+  'volume-off': (
+    <>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d="m16 9.5 5 5M21 9.5l-5 5" />
+    </>
+  ),
   ticket: (
     <>
       <path d="M5.5 4h13a2 2 0 0 1 2 2v2.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
@@ -185,6 +204,7 @@ const PATHS: Record<string, ReactNode> = {
   trash: <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />,
   reply: <path d="M9.5 6 4 11.5 9.5 17M4.5 11.5H14a6 6 0 0 1 6 6V19" />,
   forward: <path d="M14.5 6 20 11.5 14.5 17M19.5 11.5H10a6 6 0 0 0-6 6V19" />,
+  'chevron-up': <path d="m5 15 7-7 7 7" />,
   'chevron-down': <path d="m5 9 7 7 7-7" />,
   'chevron-right': <path d="m9 5 7 7-7 7" />,
   'chevron-left': <path d="m15 5-7 7 7 7" />,

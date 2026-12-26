@@ -9,6 +9,7 @@ import { useToast } from '../../context/ToastContext';
 import { Avatar } from '../common/Avatar';
 import { Icon } from '../common/Icon';
 import { SmartImage } from '../common/SmartImage';
+import { MediaFx } from '../common/MediaFx';
 import { UserName } from '../common/UserName';
 import { Sheet } from '../common/Sheet';
 import { ShareSheet } from './ShareSheet';
@@ -145,12 +146,14 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
         {post.imageUrl && !side && (
           <Link to={`/post/${post.id}`} className="post__media" aria-label="Open post">
             <SmartImage src={post.imageUrl} alt={`Post by ${post.author.displayName}`} />
+            <MediaFx src={post.imageUrl} />
           </Link>
         )}
         {side && (
           <div className={cx('post__side', !rest.join('').trim() && 'is-solo')}>
             <Link to={`/post/${post.id}`} className="post__media post__media--tall">
               <SmartImage src={post.imageUrl} alt={`Post by ${post.author.displayName}`} />
+              <MediaFx src={post.imageUrl} />
               {/* mention tag: the person, half-tucked behind the photo's edge, with an @ mark */}
               <span className="post__media-tag" aria-label={`@${post.author.username}`}>
                 <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={38} />

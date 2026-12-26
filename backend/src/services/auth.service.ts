@@ -28,6 +28,7 @@ export const sessionUserSelect = {
   username: true,
   displayName: true,
   avatarUrl: true,
+  gender: true,
   heroUrl: true,
   bio: true,
   role: true,

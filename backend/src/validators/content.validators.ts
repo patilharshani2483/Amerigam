@@ -34,6 +34,9 @@ export const updateProfileSchema = z.object({
   displayName: z.string().trim().min(2).max(60).optional(),
   bio: z.string().trim().max(160).optional(),
   about: z.string().trim().max(4000).optional(),
+  gender: z.enum(['female', 'male', 'unspecified']).optional(),
+  /** drop the uploaded photo and go back to the default avatar */
+  resetAvatar: bool.optional(),
 });
 
 export const memorySchema = z.object({

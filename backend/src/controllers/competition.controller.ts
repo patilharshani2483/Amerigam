@@ -10,6 +10,7 @@ import { parse } from '../utils/validate';
 import { bookingSchema, participationSchema, predictionSchema } from '../validators/competition.validators';
 import { publicUserSelect, serializeCompetition } from '../services/serializers';
 import { sendSystemMail } from '../services/mail.service';
+import { sendPassEmail, sendTicketEmail } from '../services/email.service';
 import { notify } from '../services/notification.service';
 import { award } from '../services/achievement.service';
 import { broadcast } from '../sockets';
@@ -133,10 +134,20 @@ export async function book(req: Request, res: Response) {
       },
     ],
   );
+  // the real e-mail (Gmail etc.) with QR passes; the result is reported, never faked
+  const email = await sendTicketEmail({
+    to: input.email,
+    name: input.contactName,
+    bookingCode: booking.code,
+    bookingId: booking.id,
+    competition: { title: c.title, startsAt: c.startsAt.toISOString(), venue: c.venue },
+    tickets: booking.tickets.map((t) => ({ code: t.code, holderName: t.holderName, gate: t.gate, seat: t.seat, ticketClass: t.ticketClass })),
+    totalCAP: total,
+  });
   await notify(user.id, { type: NOTIFICATION_TYPES.BOOKING, message: `Booked ${input.persons} ticket(s) for ${c.title}`, link: `/bookings/${booking.id}` });
   await award(user.id, 'front-row');
   broadcast('competition:changed', { slug: c.slug });
-  created(res, booking);
+  created(res, { ...booking, emailDelivery: { ...email, to: input.email } });
 }
 
 export async function participate(req: Request, res: Response) {
@@ -174,10 +185,19 @@ export async function participate(req: Request, res: Response) {
     ],
     ['Let’s discuss on call.', 'Sure'],
   );
+  const email = await sendPassEmail({
+    to: input.email,
+    name: input.fullName,
+    code: participation.code,
+    participationId: participation.id,
+    competition: { title: c.title, startsAt: c.startsAt.toISOString(), venue: c.venue },
+    type: input.type,
+    teamName: participation.teamName,
+  });
   await notify(user.id, { type: NOTIFICATION_TYPES.PARTICIPATION, message: `You're registered for ${c.title}`, link: `/participations/${participation.id}` });
   await award(user.id, 'suited-up');
   broadcast('competition:changed', { slug: c.slug });
-  created(res, participation);
+  created(res, { ...participation, emailDelivery: { ...email, to: input.email } });
 }
 
 export async function getBooking(req: Request, res: Response) {

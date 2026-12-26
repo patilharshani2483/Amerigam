@@ -21,6 +21,8 @@ import { cx } from '../../utils/format';
 import { AnimatePresence, motion } from 'framer-motion';
 import { liveBus, type NewPostDetail } from '../../realtime/live';
 import { Icon } from '../../components/common/Icon';
+import { webpOf } from '../../components/common/SmartImage';
+import { TrendingRow } from '../../components/competitions/TrendingRow';
 
 /** Screens: Home Page with Headline (1–3) and Home Page with Post. */
 export default function HomePage() {
@@ -31,6 +33,9 @@ export default function HomePage() {
   const [open, setOpen] = useState<Headline | null>(null);
   const [tickerOn, setTickerOn] = useState(false);
   const feedRef = useRef<HTMLDivElement>(null);
+  // ambient backdrop: the page glows with the colours of the headline in front, fading as you scroll
+  const ambientRef = useRef<HTMLDivElement>(null);
+  const [frontArt, setFrontArt] = useState<Headline | null>(null);
   // Reading the feed: the logo row slides away while scrolling down, the headline strip stays.
   const dir = useScrollDirection();
   // Streaming-app smooth scrolling for the home page (wheel / trackpad; touch stays native).
@@ -59,7 +64,8 @@ export default function HomePage() {
   // Morph progress → ticker visibility and feed fade-in (written to style to avoid re-rendering the feed).
   const onProgress = useCallback((p: number) => {
     setTickerOn(p >= 1);
-    if (feedRef.current) feedRef.current.style.opacity = String(Math.min(1, 0.15 + p * 1.4));
+    if (feedRef.current) feedRef.current.style.opacity = String(Math.min(1, 0.7 + p));
+    if (ambientRef.current) ambientRef.current.style.opacity = String(Math.max(0, 1 - p * 1.3));
   }, []);
 
   const hasHeadlines = (headlines.data?.length ?? 0) > 0;
@@ -95,6 +101,21 @@ export default function HomePage() {
 
   return (
     <div className="page home">
+      <div ref={ambientRef} className="home-ambient" aria-hidden>
+        <AnimatePresence initial={false}>
+          {frontArt && (
+            <motion.span
+              key={frontArt.id}
+              className="home-ambient__layer"
+              style={{ backgroundImage: `url("${webpOf(frontArt.imageUrl) ?? frontArt.imageUrl}")` }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 1.1, ease: 'easeInOut' }}
+            />
+          )}
+        </AnimatePresence>
+      </div>
       <header className={cx('home-head', tickerOn && 'is-condensed', tickerOn && dir === 'down' && 'is-tucked')}>
         <div className="home-head__bar">
           <button className="home-head__logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to headlines">
@@ -126,9 +147,9 @@ export default function HomePage() {
           <Skeleton h={340} r={44} />
         </div>
       )}
-      {hasHeadlines && <HeadlineStage headlines={headlines.data!} onOpen={setOpen} onToggleSave={toggleSave} onProgress={onProgress} />}
+      {hasHeadlines && <HeadlineStage headlines={headlines.data!} onOpen={setOpen} onToggleSave={toggleSave} onProgress={onProgress} onFrontChange={setFrontArt} />}
 
-      <div ref={feedRef} className="feed" style={{ opacity: hasHeadlines ? 0.15 : 1 }}>
+      <div ref={feedRef} className="feed" style={{ opacity: hasHeadlines ? 0.7 : 1 }}>
         {feed.isLoading && (
           <div className="stack gap-4 px">
             {[0, 1].map((i) => (
@@ -143,6 +164,7 @@ export default function HomePage() {
             ))}
           </div>
         )}
+        {hasHeadlines && <TrendingRow />}
         {feed.isError && <ErrorState error={feed.error} onRetry={() => void feed.refetch()} />}
         {feed.isSuccess && posts.length === 0 && <EmptyState icon="home" title="Your feed is quiet">Follow people or create the first post with the + button.</EmptyState>}
         {posts.map((post, i) => (

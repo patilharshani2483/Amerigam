@@ -30,7 +30,7 @@ Edit `backend/.env`:
 | `DATABASE_URL` | Default `file:./amerigam.db` (SQLite, relative to `backend/prisma`). |
 | `CLIENT_ORIGIN` | Allowed CORS origin(s), comma-separated. Default `http://localhost:5173`. |
 | `GOOGLE_CLIENT_ID` | Optional. Enables Continue with Google. |
-| `MAX_ACTIVE_HEADLINES` | Default 6. |
+| `MAX_ACTIVE_HEADLINES` | Default 10. |
 | `STARTING_CREDITS` | CAP given on sign-up. Default 1500. |
 | `DEMO_LIVE_ACTIVITY` | `true` makes seeded demo members respect, comment, post, reply on boards, predict and follow every ~9 s through the same service code real users hit. **Off** in the shipped `.env` (since 2026-12-24 the client wants the feed to hold only the posts from the design), and always off when `NODE_ENV` is `production` or `test`. |
 | `DEMO_LIVE_INTERVAL_MS` | Average gap between demo actions (±40 %). Default 9000. |

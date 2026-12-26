@@ -7,6 +7,7 @@ import { ApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { TextField } from '../../components/common/Field';
 import { Icon } from '../../components/common/Icon';
+import { GenderPicker, type GenderChoice } from '../../components/common/GenderPicker';
 import { LogoMark } from '../../components/common/Logo';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
@@ -48,6 +49,7 @@ export default function LoginPage() {
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [accept, setAccept] = useState(false);
+  const [gender, setGender] = useState<GenderChoice | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState('');
@@ -122,11 +124,15 @@ export default function LoginPage() {
         setUser(user);
         navigate(from, { replace: true });
       } else {
+        if (!gender) {
+          setError(new ApiError(422, 'GENDER', 'Choose Female, Male or Prefer not to say'));
+          return;
+        }
         if (!accept) {
           setError(new ApiError(422, 'TERMS', 'Please accept the Terms of Service to continue'));
           return;
         }
-        const { user } = await authApi.register({ email: email.trim(), password, displayName, username, acceptTerms: true });
+        const { user } = await authApi.register({ email: email.trim(), password, displayName, username, gender, acceptTerms: true });
         setUser(user);
         navigate('/', { replace: true });
       }
@@ -170,7 +176,7 @@ export default function LoginPage() {
 
         <form className="login__form" onSubmit={onSubmit} noValidate>
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={step} className="stack gap-3" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.25 }}>
+            <motion.div key={step} className={step === 'register' ? 'stack gap-3 login__fields login__fields--register' : 'stack gap-3 login__fields'} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.25 }}>
               <label className="login__email">
                 <span>Email</span>
                 <input
@@ -200,6 +206,7 @@ export default function LoginPage() {
                     trailing={<span className="field-prefix">@</span>}
                     required
                   />
+                  <GenderPicker value={gender} onChange={setGender} compact />
                 </>
               )}
 

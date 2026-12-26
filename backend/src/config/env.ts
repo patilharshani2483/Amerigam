@@ -18,9 +18,18 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   GOOGLE_CLIENT_ID: z.string().optional().default(''),
-  MAX_ACTIVE_HEADLINES: z.coerce.number().int().positive().default(6),
+  MAX_ACTIVE_HEADLINES: z.coerce.number().int().positive().default(10),
   STARTING_CREDITS: z.coerce.number().int().nonnegative().default(1500),
   UPLOAD_DIR: z.string().default('uploads'),
+  // Real e-mail (tickets, passes). Gmail: SMTP_HOST=smtp.gmail.com, SMTP_PORT=465, SMTP_USER=you@gmail.com,
+  // SMTP_PASS=a 16-character App Password. Leave empty to keep e-mail off (the in-app Mailbox still works).
+  SMTP_HOST: z.string().optional().default(''),
+  SMTP_PORT: z.coerce.number().int().positive().default(465),
+  SMTP_USER: z.string().optional().default(''),
+  SMTP_PASS: z.string().optional().default(''),
+  MAIL_FROM: z.string().optional().default(''),
+  // Public address of the site, used for links and QR codes in e-mails (defaults to the first CLIENT_ORIGIN).
+  APP_URL: z.string().optional().default(''),
   // Development only: seeded members act on their own (respect, comment, post, predict) so the
   // real-time features can be seen. Ignored in production.
   DEMO_LIVE_ACTIVITY: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),

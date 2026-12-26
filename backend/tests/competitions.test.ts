@@ -17,6 +17,8 @@ describe('competition bookings', () => {
     expect(res.status).toBe(201);
     const tickets = await prisma.ticket.findMany({ where: { bookingId: res.body.data.id } });
     expect(tickets).toHaveLength(2);
+    // no SMTP in tests: the response says so instead of pretending the e-mail went out
+    expect(res.body.data.emailDelivery).toEqual({ sent: false, reason: 'not-configured', to: 'buyer@test.dev' });
     expect((await prisma.user.findUnique({ where: { id: user.id } }))?.credits).toBe(600);
 
     const mail = await agent.get('/api/mailbox');

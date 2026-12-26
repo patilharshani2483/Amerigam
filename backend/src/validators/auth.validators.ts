@@ -23,6 +23,8 @@ export const registerSchema = z.object({
   password,
   displayName: z.string().trim().min(2, 'Enter your name').max(60),
   username,
+  /** chosen by the person; "unspecified" (or leaving it out) gives the neutral avatar */
+  gender: z.enum(['female', 'male', 'unspecified']).optional(),
   acceptTerms: z.literal(true, { errorMap: () => ({ message: 'Please accept the Terms of Service' }) }),
 });
 
