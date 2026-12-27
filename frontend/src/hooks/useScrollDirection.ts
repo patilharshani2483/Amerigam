@@ -5,6 +5,7 @@ export function useScrollDirection(threshold = 8) {
   const [dir, setDir] = useState<'up' | 'down'>('up');
   useEffect(() => {
     let last = window.scrollY;
+    let current: 'up' | 'down' = 'up';
     let ticking = false;
     const onScroll = () => {
       if (ticking) return;
@@ -12,7 +13,12 @@ export function useScrollDirection(threshold = 8) {
       requestAnimationFrame(() => {
         const y = window.scrollY;
         if (Math.abs(y - last) > threshold) {
-          setDir(y > last && y > 120 ? 'down' : 'up');
+          const next = y > last && y > 120 ? 'down' : 'up';
+          // only when it actually flips: a same-value setState on every frame still re-renders the page
+          if (next !== current) {
+            current = next;
+            setDir(next);
+          }
           last = y;
         }
         ticking = false;

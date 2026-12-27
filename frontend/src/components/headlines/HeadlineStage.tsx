@@ -109,6 +109,8 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
   const frontRef = useRef(0);
   const [spacer, setSpacer] = useState(560);
   const [interactive, setInteractive] = useState(true);
+  const interactiveRef = useRef(true);
+  const lastProgress = useRef(-1);
   const drag = useRef<{ x: number; id: number; dx: number } | null>(null);
   const [paused, setPaused] = useState(false);
   const canHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -226,8 +228,16 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
       chromeRef.current.style.transform = `translate3d(${d.chromeX}px, ${d.chromeY - raw * 60 + lift}px, 0)`;
       chromeRef.current.dataset.side = d.short ? 'true' : 'false';
     }
-    onProgress(raw);
-    setInteractive(raw < 0.02);
+    // tell the page / flip interactivity only when something changes (not on every scroll frame)
+    if (raw !== lastProgress.current) {
+      lastProgress.current = raw;
+      onProgress(raw);
+    }
+    const nowInteractive = raw < 0.02;
+    if (nowInteractive !== interactiveRef.current) {
+      interactiveRef.current = nowInteractive;
+      setInteractive(nowInteractive);
+    }
   }, [n, onProgress, reduce]);
 
   useLayoutEffect(() => {

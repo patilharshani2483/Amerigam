@@ -22,8 +22,8 @@ const byType = Object.fromEntries(REACTIONS.map((r) => [r.type, r]));
 type State = { mine: ReactionType | null; counts: Record<string, number> };
 
 /**
- * WhatsApp-style reactions: tapping the button opens a row of emoji above it; picking one saves it
- * (one per person, picking it again removes it). The button then shows your emoji, and the most
+ * Reactions: a tap gives 🔥 straight away (or takes your reaction back); press and hold (~0.45s) opens
+ * the WhatsApp-style row of emoji to pick another (one per person, picking it again removes it). The button then shows your emoji, and the most
  * used emoji with the total sit beside it. Every change is saved on the server first-hand.
  */
 export function ReactionPicker({ post, requireUser }: { post: Post; requireUser: () => boolean }) {
@@ -31,6 +31,29 @@ export function ReactionPicker({ post, requireUser }: { post: Post; requireUser:
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<State>({ mine: post.viewer.reaction ?? null, counts: post.reactions ?? {} });
   const wrap = useRef<HTMLDivElement>(null);
+  // press-and-hold opens the picker; the click that follows the hold must not also react
+  const hold = useRef<{ timer: number; fired: boolean } | null>(null);
+  const startHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    const h = { fired: false, timer: 0 };
+    h.timer = window.setTimeout(() => {
+      h.fired = true;
+      if (requireUser()) setOpen(true);
+      navigator.vibrate?.(12);
+    }, 450);
+    hold.current = h;
+  };
+  const endHold = () => {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+  };
+  const onTap = () => {
+    const h = hold.current;
+    hold.current = null;
+    if (h?.fired) return; // that press opened the picker
+    if (!requireUser()) return;
+    if (open) return setOpen(false);
+    mut.mutate(state.mine ? null : 'fire'); // tap: 🔥, or take your reaction back
+  };
 
   // live updates pushed over the socket land in the post; follow them unless a request is in flight
   useEffect(() => setState((s) => ({ ...s, counts: post.reactions ?? {} })), [post.reactions]);
@@ -89,9 +112,21 @@ export function ReactionPicker({ post, requireUser }: { post: Post; requireUser:
         className={cx('icon-btn icon-btn--sm react__btn', mine && 'is-on')}
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={mine ? `Your reaction: ${mine.label}. Change reaction` : 'React'}
-        title={mine ? mine.label : 'React'}
-        onClick={() => requireUser() && setOpen((o) => !o)}
+        aria-label={mine ? `Your reaction: ${mine.label}. Tap to remove, hold for more` : 'React with fire. Hold for more reactions'}
+        title={mine ? `${mine.label} · hold for more` : 'Fire · hold for more'}
+        onPointerDown={startHold}
+        onPointerUp={endHold}
+        onPointerLeave={endHold}
+        onPointerCancel={endHold}
+        onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={(e) => {
+          // keyboard: Alt+Enter / Shift+Enter opens the picker
+          if ((e.altKey || e.shiftKey) && e.key === 'Enter') {
+            e.preventDefault();
+            if (requireUser()) setOpen(true);
+          }
+        }}
+        onClick={onTap}
       >
         {mine ? (
           <motion.span key={mine.type} className="react__mine" initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 14 }}>

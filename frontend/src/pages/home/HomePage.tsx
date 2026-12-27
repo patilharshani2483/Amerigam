@@ -12,10 +12,9 @@ import { HeadlineViewer } from '../../components/headlines/HeadlineViewer';
 import { PostCard } from '../../components/feed/PostCard';
 import { NotificationBell } from '../../components/navigation/NotificationBell';
 import { useScrollDirection } from '../../hooks/useScrollDirection';
-import { useSmoothScroll } from '../../hooks/useSmoothScroll';
+import { useBlurredArt } from '../../utils/blurArt';
 import { LogoMark } from '../../components/common/Logo';
 import { EmptyState, ErrorState, Skeleton } from '../../components/common/States';
-import { Reveal } from '../../components/animations/Reveal';
 import { Divider } from '../../components/common/Divider';
 import { cx } from '../../utils/format';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -32,14 +31,13 @@ export default function HomePage() {
   const navigate = useNavigate();
   const [open, setOpen] = useState<Headline | null>(null);
   const [tickerOn, setTickerOn] = useState(false);
+  const tickerRef = useRef(false);
   const feedRef = useRef<HTMLDivElement>(null);
   // ambient backdrop: the page glows with the colours of the headline in front, fading as you scroll
   const ambientRef = useRef<HTMLDivElement>(null);
   const [frontArt, setFrontArt] = useState<Headline | null>(null);
   // Reading the feed: the logo row slides away while scrolling down, the headline strip stays.
   const dir = useScrollDirection();
-  // Streaming-app smooth scrolling for the home page (wheel / trackpad; touch stays native).
-  useSmoothScroll();
 
   const headlines = useQuery({ queryKey: ['headlines'], queryFn: headlineApi.list });
   const feed = useInfiniteQuery({
@@ -63,9 +61,18 @@ export default function HomePage() {
 
   // Morph progress → ticker visibility and feed fade-in (written to style to avoid re-rendering the feed).
   const onProgress = useCallback((p: number) => {
-    setTickerOn(p >= 1);
+    const on = p >= 1;
+    if (on !== tickerRef.current) {
+      tickerRef.current = on;
+      setTickerOn(on);
+    }
     if (feedRef.current) feedRef.current.style.opacity = String(Math.min(1, 0.7 + p));
-    if (ambientRef.current) ambientRef.current.style.opacity = String(Math.max(0, 1 - p * 1.3));
+    if (ambientRef.current) {
+      const o = Math.max(0, 1 - p * 1.3);
+      ambientRef.current.style.opacity = String(o);
+      // fully faded: stop painting the glow at all while reading the feed
+      ambientRef.current.style.visibility = o === 0 ? 'hidden' : 'visible';
+    }
   }, []);
 
   const hasHeadlines = (headlines.data?.length ?? 0) > 0;
@@ -103,17 +110,7 @@ export default function HomePage() {
     <div className="page home">
       <div ref={ambientRef} className="home-ambient" aria-hidden>
         <AnimatePresence initial={false}>
-          {frontArt && (
-            <motion.span
-              key={frontArt.id}
-              className="home-ambient__layer"
-              style={{ backgroundImage: `url("${webpOf(frontArt.imageUrl) ?? frontArt.imageUrl}")` }}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 1.1, ease: 'easeInOut' }}
-            />
-          )}
+          {frontArt && <AmbientLayer key={frontArt.id} src={webpOf(frontArt.imageUrl) ?? frontArt.imageUrl} />}
         </AnimatePresence>
       </div>
       <header className={cx('home-head', tickerOn && 'is-condensed', tickerOn && dir === 'down' && 'is-tucked')}>
@@ -155,10 +152,11 @@ export default function HomePage() {
         {feed.isError && <ErrorState error={feed.error} onRetry={() => void feed.refetch()} />}
         {feed.isSuccess && posts.length === 0 && <EmptyState icon="home" title="Your feed is quiet">Follow people or create the first post with the + button.</EmptyState>}
         {posts.map((post, i) => (
-          <Reveal key={post.id} as="div" inView delay={i < 3 ? i * 0.06 : 0}>
+          // rises in as it enters the screen: a CSS scroll-driven animation (runs off the main thread)
+          <div key={post.id} className="feed-item">
             <PostCard post={post} />
             {i < posts.length - 1 && <Divider variant={i % 2 ? 6 : 5} className="feed__divider" />}
-          </Reveal>
+          </div>
         ))}
         <div ref={sentinel} />
         {feed.isFetchingNextPage && (
@@ -192,5 +190,22 @@ export default function HomePage() {
 
       <HeadlineViewer headline={open} onClose={() => setOpen(null)} onToggleSave={toggleSave} />
     </div>
+  );
+}
+
+/** The page glow behind the headline deck: a pre-blurred copy of the front headline's art (no live filter). */
+function AmbientLayer({ src }: { src: string | null | undefined }) {
+  const art = useBlurredArt(src, 'saturate(1.6) brightness(0.75)');
+  const bg = art.url ?? (art.failed ? src : null);
+  if (!bg) return null;
+  return (
+    <motion.span
+      className={cx('home-ambient__layer', art.failed && 'home-ambient__layer--live')}
+      style={{ backgroundImage: `url("${bg}")` }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 1.1, ease: 'easeInOut' }}
+    />
   );
 }

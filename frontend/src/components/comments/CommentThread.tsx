@@ -156,6 +156,7 @@ function CommentItem({ comment, onReply, small }: { comment: Comment; onReply: (
   const qc = useQueryClient();
   const [respect, setRespect] = useState({ on: comment.viewer.respected, n: comment.counts.respects });
   const [following, setFollowing] = useState(false);
+  const [menu, setMenu] = useState(false);
   const mine = user?.id === comment.author.id;
 
   const respectMut = useMutation({
@@ -195,21 +196,45 @@ function CommentItem({ comment, onReply, small }: { comment: Comment; onReply: (
         </p>
         {comment.imageUrl && <SmartImage src={comment.imageUrl} alt="Comment attachment" className="comment__img" />}
         <div className="comment__meta">
-          <button onClick={onReply}>Reply</button>
-          <span>{timeAgo(comment.createdAt)}</span>
-          {(mine || user?.role === 'ADMIN') && (
-            <button onClick={() => del.mutate()} disabled={del.isPending}>
-              Delete
-            </button>
-          )}
+          <button onClick={onReply} title={timeAgo(comment.createdAt)}>
+            Reply
+          </button>
         </div>
       </div>
       <div className="comment__side">
-        {!mine && user && (
-          <button className={cx('comment__connect', following && 'is-on')} aria-label={following ? 'Disconnect' : `Connect with @${comment.author.username}`} onClick={() => follow.mutate()}>
-            <Icon name={following ? 'check' : 'plus'} size={13} stroke={2.6} />
+        <div className="comment__tools">
+          {!mine && user && (
+            <button className={cx('comment__connect', following && 'is-on')} aria-label={following ? 'Disconnect' : `Connect with @${comment.author.username}`} onClick={() => follow.mutate()}>
+              <Icon name={following ? 'check' : 'plus'} size={13} stroke={2.6} />
+            </button>
+          )}
+          <button className="comment__more" aria-label="Comment options" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            <Icon name="more-v" size={14} stroke={2.4} />
           </button>
-        )}
+          {menu && (
+            <div className="comment__menu" role="menu" onMouseLeave={() => setMenu(false)}>
+              <button role="menuitem" onClick={() => (setMenu(false), onReply())}>
+                Reply
+              </button>
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false);
+                  void navigator.clipboard?.writeText(comment.content);
+                  toast.show('Comment copied', 'success');
+                }}
+              >
+                Copy text
+              </button>
+              {(mine || user?.role === 'ADMIN') && (
+                <button role="menuitem" className="t-accent" onClick={() => (setMenu(false), del.mutate())} disabled={del.isPending}>
+                  Delete
+                </button>
+              )}
+              <span className="comment__menu-time">{timeAgo(comment.createdAt)}</span>
+            </div>
+          )}
+        </div>
         <button
           className={cx('comment__respect', respect.on && 'is-on')}
           aria-pressed={respect.on}
@@ -217,7 +242,7 @@ function CommentItem({ comment, onReply, small }: { comment: Comment; onReply: (
           aria-label={`Respect (${respect.n})`}
           onClick={() => respectMut.mutate()}
         >
-          <Icon name={respect.on ? 'respect-fill' : 'respect'} size={20} />
+          <Icon name={respect.on ? 'hand-heart-fill' : 'hand-heart'} size={22} />
           {respect.n > 0 && <span>{compact(respect.n)}</span>}
         </button>
       </div>
