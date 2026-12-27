@@ -37,6 +37,35 @@ export default function BookingPreviewPage() {
     return () => ctx.revert();
   }, [step, b, reduce]);
 
+  // The whole ticket must be visible at once: on short phones it is scaled down (CSS zoom, so the
+  // layout shrinks with it) to the height left between the page header and the bottom menu.
+  useLayoutEffect(() => {
+    const el = ticketRef.current;
+    if (step !== 1 || !el) return;
+    const fit = () => {
+      el.style.zoom = '';
+      const natural = el.offsetHeight;
+      let top = 0;
+      for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+      const bar = document.querySelector('.tabbar');
+      const barTop = bar ? bar.getBoundingClientRect().top : innerHeight;
+      const bottom = barTop > innerHeight / 2 ? barTop : innerHeight;
+      const room = bottom - top - 14;
+      if (natural > 0 && room < natural) el.style.zoom = String(Math.max(0.55, room / natural));
+    };
+    fit();
+    // header, fonts and the enter animation settle a moment later: measure again then
+    const raf = requestAnimationFrame(fit);
+    const late = setTimeout(fit, 450);
+    document.fonts?.ready.then(fit);
+    addEventListener('resize', fit);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(late);
+      removeEventListener('resize', fit);
+    };
+  }, [step, b]);
+
   return (
     <div className="page preview-page">
       <PageHeader back title={step === 1 ? 'Ticket Preview' : 'Your Tickets'} />
