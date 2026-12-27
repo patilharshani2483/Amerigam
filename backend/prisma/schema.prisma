@@ -38,6 +38,7 @@ model User {
   posts                Post[]
   comments             Comment[]
   postRespects         PostRespect[]
+  postReactions        PostReaction[]
   commentRespects      CommentRespect[]
   reposts              Repost[]
   savedPosts           SavedPost[]
@@ -109,8 +110,9 @@ model Post {
   updatedAt   DateTime   @updatedAt
 
   comments Comment[]
-  respects PostRespect[]
-  reposts  Repost[]
+  respects  PostRespect[]
+  reactions PostReaction[]
+  reposts   Repost[]
   saves    SavedPost[]
 
   @@index([createdAt])
@@ -145,6 +147,19 @@ model PostRespect {
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@id([userId, postId])
+}
+
+/// One emoji reaction per person per post (love, inspiring, educational, fire, applause, funny).
+model PostReaction {
+  userId    String
+  postId    String
+  type      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
 }
 
 model CommentRespect {

@@ -53,6 +53,30 @@ export function bindLiveEvents(socket: Socket, qc: QueryClient, myId: string) {
   const patch = (id: string, counts: Counts) =>
     qc.setQueriesData({ predicate: (q) => CONTENT_KEYS.has(String(q.queryKey[0])) }, (old: unknown) => (old === undefined ? old : patchById(old, id, counts)));
 
+  // reactions: replace the post's reaction counts wherever it is cached
+  const patchReactions = (id: string, reactions: Record<string, number>) => {
+    const walk = (data: unknown): unknown => {
+      if (Array.isArray(data)) {
+        const out = data.map(walk);
+        return out.some((v, i) => v !== data[i]) ? out : data;
+      }
+      if (data && typeof data === 'object') {
+        const obj = data as Record<string, unknown>;
+        if (obj.id === id && obj.counts && typeof obj.counts === 'object') return { ...obj, reactions };
+        let changed = false;
+        const next: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(obj)) {
+          const n = walk(v);
+          if (n !== v) changed = true;
+          next[k] = n;
+        }
+        return changed ? next : data;
+      }
+      return data;
+    };
+    qc.setQueriesData({ predicate: (q) => CONTENT_KEYS.has(String(q.queryKey[0])) }, (old: unknown) => (old === undefined ? old : walk(old)));
+  };
+  socket.on('post:reactions', ({ postId, reactions }: { postId: string; reactions: Record<string, number> }) => patchReactions(postId, reactions));
   socket.on('post:counts', ({ postId, counts }: { postId: string; counts: Counts }) => patch(postId, counts));
   socket.on('comment:counts', ({ commentId, respects }: { commentId: string; respects: number }) => patch(commentId, { respects }));
 

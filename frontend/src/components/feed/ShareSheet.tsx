@@ -23,6 +23,9 @@ export function ShareSheet({ open, onClose, post }: { open: boolean; onClose: ()
   const dq = useDebounce(q);
   const url = absoluteUrl(`/post/${post.id}`);
   const text = `${post.author.displayName} on Amerigam: ${post.content.slice(0, 120)}`;
+  // WhatsApp: full details, link last so WhatsApp attaches the preview card (photo, author, text)
+  const body = post.content.trim();
+  const waText = [`*${post.author.displayName}* (@${post.author.username}) on Amerigam`, body.length > 600 ? `${body.slice(0, 599)}…` : body, url].filter(Boolean).join('\n\n');
 
   const contacts = useQuery({ queryKey: ['contacts', dq], queryFn: () => userApi.contacts(dq), enabled: open && !!user });
   const send = useMutation({
@@ -35,7 +38,7 @@ export function ShareSheet({ open, onClose, post }: { open: boolean; onClose: ()
   });
 
   const external = [
-    { icon: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}` },
+    { icon: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/?text=${encodeURIComponent(waText)}` },
     { icon: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/', copy: true },
     { icon: 'x', label: 'X', href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}` },
     { icon: 'facebook', label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` },

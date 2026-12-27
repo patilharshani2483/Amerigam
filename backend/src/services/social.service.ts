@@ -6,7 +6,7 @@ import { prisma } from '../config/db';
 import { NOTIFICATION_TYPES } from '../constants/enums';
 import { ApiError } from '../utils/ApiError';
 import { broadcast } from '../sockets';
-import { commentInclude, postInclude, serializeComment, serializePost } from './serializers';
+import { commentInclude, postInclude, serializeComment, serializePost, summariseReactions } from './serializers';
 import { notify } from './notification.service';
 import { notifyMentions } from './mention.service';
 import { award, checkRespectAchievements } from './achievement.service';
@@ -41,7 +41,7 @@ export async function createPost(
   await award(actor.id, 'first-words');
   await notifyMentions(post.content, actor, `/post/${post.id}`, 'in a post');
   broadcast('post:new', { postId: post.id, authorId: actor.id });
-  return serializePost(post);
+  return serializePost(post, actor.id);
 }
 
 /** Respect is one per member per post, never for your own post, and moves the author's ranking. */
@@ -114,4 +114,26 @@ export async function addBoardComment(actor: Actor, slug: string, input: { conte
   await award(actor.id, 'voice');
   broadcast('comment:new', { communitySlug: community.slug, commentId: comment.id, authorId: actor.id });
   return serializeComment(comment);
+}
+
+export const REACTIONS = ['love', 'inspiring', 'educational', 'fire', 'applause', 'funny'] as const;
+export type ReactionType = (typeof REACTIONS)[number];
+
+/** One reaction per person per post: picking the same one again (or null) removes it. */
+export async function reactToPost(userId: string, postId: string, type: ReactionType | null) {
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } });
+  if (!post) throw ApiError.notFound('Post');
+  const where = { userId_postId: { userId, postId } };
+  const existing = await prisma.postReaction.findUnique({ where });
+  let reaction: string | null = null;
+  if (!type || existing?.type === type) {
+    if (existing) await prisma.postReaction.delete({ where });
+  } else {
+    await prisma.postReaction.upsert({ where, create: { userId, postId, type }, update: { type, createdAt: new Date() } });
+    reaction = type;
+  }
+  const rows = await prisma.postReaction.findMany({ where: { postId }, select: { type: true } });
+  const reactions = summariseReactions(rows);
+  broadcast('post:reactions', { postId, reactions });
+  return { reaction, reactions };
 }

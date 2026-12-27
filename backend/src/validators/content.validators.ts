@@ -67,3 +67,7 @@ export const headlineSchema = z.object({
 });
 
 export const headlineUpdateSchema = headlineSchema.partial();
+
+export const reactSchema = z.object({
+  type: z.enum(['love', 'inspiring', 'educational', 'fire', 'applause', 'funny']).nullable(),
+});

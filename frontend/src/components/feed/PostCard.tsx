@@ -13,6 +13,7 @@ import { MediaFx } from '../common/MediaFx';
 import { UserName } from '../common/UserName';
 import { Sheet } from '../common/Sheet';
 import { ShareSheet } from './ShareSheet';
+import { ReactionPicker } from './ReactionPicker';
 import { RichText } from '../common/RichText';
 import { absoluteUrl, compact, cx, timeAgo } from '../../utils/format';
 
@@ -169,14 +170,7 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
         )}
 
         <footer className="post__actions">
-          <button
-            className="icon-btn icon-btn--sm"
-            aria-label="Open discussion"
-            title="Discussion"
-            onClick={() => navigate(post.community ? `/discussion/${post.community.slug}` : '/discussion')}
-          >
-            <Icon name="flame" size={20} />
-          </button>
+          <ReactionPicker post={post} requireUser={requireUser} />
           <Link to={`/post/${post.id}`} className="icon-btn icon-btn--sm post__count" aria-label={`${post.counts.comments} comments`}>
             <Icon name="cards" size={20} />
             {post.counts.comments > 0 && <span>{compact(post.counts.comments)}</span>}

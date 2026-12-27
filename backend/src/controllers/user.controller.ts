@@ -96,7 +96,7 @@ export async function posts(req: Request, res: Response) {
     ...cursorArgs(cursor, limit),
   });
   const page = paginate(rows, limit);
-  ok(res, page.items.map(serializePost), { nextCursor: page.nextCursor });
+  ok(res, page.items.map((p) => serializePost(p, req.user?.id)), { nextCursor: page.nextCursor });
 }
 
 /** "Photos" tab: every image the user has posted. */
@@ -221,7 +221,7 @@ export async function savedItems(req: Request, res: Response) {
     prisma.savedHeadline.findMany({ where: { userId }, include: { headline: true }, orderBy: { createdAt: 'desc' }, take: 50 }),
   ]);
   ok(res, {
-    posts: posts.map((s) => serializePost(s.post)),
+    posts: posts.map((s) => serializePost(s.post, userId)),
     competitions: competitions.map((s) => s.competition),
     headlines: headlines.map((s) => s.headline),
   });

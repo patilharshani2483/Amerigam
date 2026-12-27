@@ -65,7 +65,7 @@ export async function search(req: Request, res: Response) {
 
   ok(res, {
     users,
-    posts: posts.map(serializePost),
+    posts: posts.map((p) => serializePost(p, viewer)),
     competitions: competitions.map(({ _count, ...c }) => ({ ...serializeCompetition(c), participantCount: _count.participations, ticketCount: _count.tickets })),
     communities: communities.map(({ _count, ...c }) => ({ ...c, memberCount: _count.members })),
   });
@@ -82,7 +82,7 @@ export async function discover(req: Request, res: Response) {
       take: 24,
     }),
   ]);
-  ok(res, { users, posts: posts.map(serializePost) });
+  ok(res, { users, posts: posts.map((p) => serializePost(p, req.user?.id)) });
 }
 
 export async function suggestions(req: Request, res: Response) {

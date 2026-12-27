@@ -11,6 +11,7 @@ r.post('/', requireAuth, imageUpload.single('image'), c.create);
 r.get('/:id', optionalAuth, c.getOne);
 r.delete('/:id', requireAuth, c.remove);
 r.post('/:id/respect', requireAuth, c.toggleRespect);
+r.post('/:id/react', requireAuth, c.react);
 r.post('/:id/repost', requireAuth, c.toggleRepost);
 r.post('/:id/save', requireAuth, c.toggleSave);
 r.post('/:id/share', requireAuth, c.share);

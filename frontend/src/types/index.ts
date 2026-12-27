@@ -46,8 +46,12 @@ export interface Post {
   author: PublicUser;
   community: { id: string; slug: string; name: string } | null;
   counts: { comments: number; respects: number; reposts: number };
-  viewer: { respected: boolean; saved: boolean; reposted: boolean };
+  /** count per reaction type, e.g. { love: 3 } */
+  reactions?: Record<string, number>;
+  viewer: { respected: boolean; saved: boolean; reposted: boolean; reaction?: ReactionType | null };
 }
+
+export type ReactionType = 'love' | 'inspiring' | 'educational' | 'fire' | 'applause' | 'funny';
 
 export interface Comment {
   id: string;

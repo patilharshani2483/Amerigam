@@ -6,9 +6,9 @@ import { ApiError } from '../utils/ApiError';
 import { created, ok } from '../utils/response';
 import { cursorArgs, pageQuery, paginate } from '../utils/pagination';
 import { parse } from '../utils/validate';
-import { createCommentSchema, createPostSchema, shareSchema } from '../validators/content.validators';
+import { createCommentSchema, createPostSchema, reactSchema, shareSchema } from '../validators/content.validators';
 import { commentInclude, postInclude, serializeComment, serializePost } from '../services/serializers';
-import { addPostComment, createPost, publishPostCounts, togglePostRespect } from '../services/social.service';
+import { addPostComment, createPost, publishPostCounts, reactToPost, togglePostRespect } from '../services/social.service';
 import { createConversation } from '../services/mail.service';
 import { releaseCommentRespect } from '../services/respect.service';
 
@@ -20,13 +20,13 @@ export async function feed(req: Request, res: Response) {
     ...cursorArgs(cursor, limit),
   });
   const page = paginate(rows, limit);
-  ok(res, page.items.map(serializePost), { nextCursor: page.nextCursor });
+  ok(res, page.items.map((p) => serializePost(p, req.user?.id)), { nextCursor: page.nextCursor });
 }
 
 export async function getOne(req: Request, res: Response) {
   const post = await prisma.post.findUnique({ where: { id: String(req.params.id) }, include: postInclude(req.user?.id) });
   if (!post) throw ApiError.notFound('Post');
-  ok(res, serializePost(post));
+  ok(res, serializePost(post, req.user?.id));
 }
 
 export async function create(req: Request, res: Response) {
@@ -51,6 +51,12 @@ export async function remove(req: Request, res: Response) {
 }
 
 /** Respect is one per user per post, cannot be given to yourself, and counts toward the author's ranking. */
+/** Set, change or clear (same type again, or null) the viewer's emoji reaction. */
+export async function react(req: Request, res: Response) {
+  const { type } = parse(reactSchema, req.body);
+  ok(res, await reactToPost(me(req).id, String(req.params.id), type));
+}
+
 export async function toggleRespect(req: Request, res: Response) {
   ok(res, await togglePostRespect(me(req), String(req.params.id)));
 }

@@ -12,6 +12,7 @@ import api from './routes';
 import { apiLimiter } from './middleware/rateLimit';
 import { errorHandler, notFound } from './middleware/error';
 import { uploadRoot, useBlobStorage } from './middleware/upload';
+import { sharePostPage } from './services/share-page';
 
 export function createApp() {
   const app = express();
@@ -51,6 +52,8 @@ export function createApp() {
   // local uploads (development / self-hosting); on Vercel new uploads live in Vercel Blob
   if (!useBlobStorage) app.use('/uploads', express.static(uploadRoot, { maxAge: '7d', immutable: true, fallthrough: false }));
   app.use('/api', apiLimiter, api);
+  // shared post links: the app page with a link preview (photo, author, text) for WhatsApp & co.
+  app.get('/post/:id', apiLimiter, sharePostPage);
 
   // In production the built frontend is served by the API for a single-origin deploy.
   const web = resolve(__dirname, '../../frontend/dist');
