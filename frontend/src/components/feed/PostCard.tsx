@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { postApi } from '../../api/endpoints';
@@ -14,7 +14,7 @@ import { UserName } from '../common/UserName';
 import { Sheet } from '../common/Sheet';
 import { ShareSheet } from './ShareSheet';
 import { ReactionPicker } from './ReactionPicker';
-import { ApSheet } from './ApSheet';
+import { ApPop } from './ApPop';
 import { RichText } from '../common/RichText';
 import { absoluteUrl, compact, cx, timeAgo } from '../../utils/format';
 
@@ -35,6 +35,8 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
   const [share, setShare] = useState(false);
   const [apOpen, setApOpen] = useState(false);
   const [popKey, setPopKey] = useState(0);
+  const apAnchor = useRef<HTMLSpanElement>(null);
+  const closeAp = useCallback(() => setApOpen(false), []);
   const isMine = user?.id === post.author.id;
 
   // Counts pushed live over the socket land in the query cache; follow them unless a request is in flight.
@@ -106,17 +108,34 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
         <header className="post__head">
           <UserName user={post.author} size="lg" inline />
           <span className="post__time t-muted">{timeAgo(post.createdAt)}</span>
+          <span className="ap-anchor" ref={apAnchor}>
           <button
             className={cx('post__respect', respect.on && 'is-on')}
             aria-pressed={respect.on}
             aria-haspopup="dialog"
+            aria-expanded={apOpen}
             aria-label={`${respect.n} AP. Show details`}
             title="AP on this post"
-            onClick={() => setApOpen(true)}
+            onClick={() => setApOpen((o) => !o)}
           >
             <Icon key={popKey} name={respect.on ? 'respect-fill' : 'respect'} size={18} className={popKey ? 'pop' : ''} />
             {respect.n > 0 && <span>{compact(respect.n)}</span>}
           </button>
+          <ApPop
+            open={apOpen}
+            onClose={closeAp}
+            anchor={apAnchor}
+            n={respect.n}
+            on={respect.on}
+            canGive={!isMine}
+            pending={respectMut.isPending}
+            onToggle={() => {
+              if (!requireUser()) return;
+              setPopKey((k) => k + 1);
+              respectMut.mutate();
+            }}
+          />
+          </span>
           <button className="icon-btn icon-btn--sm post__more" aria-label="More options" onClick={() => setMenu(true)}>
             <Icon name="more-v" size={18} />
           </button>
@@ -222,19 +241,6 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
         </div>
       </Sheet>
       <ShareSheet open={share} onClose={() => setShare(false)} post={post} />
-      <ApSheet
-        post={post}
-        open={apOpen}
-        onClose={() => setApOpen(false)}
-        respect={respect}
-        isMine={isMine}
-        pending={respectMut.isPending}
-        onToggle={() => {
-          if (!requireUser()) return;
-          setPopKey((k) => k + 1);
-          respectMut.mutate();
-        }}
-      />
     </article>
   );
 });
