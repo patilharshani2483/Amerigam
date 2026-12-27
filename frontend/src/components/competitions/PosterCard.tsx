@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
 import type { Competition } from '../../types';
 import { SmartImage } from '../common/SmartImage';
-import { Icon } from '../common/Icon';
 import { TiltCard } from '../animations/TiltCard';
 
-/** Competition Home poster tile: tall rounded poster, red ribbon when bookmarked, 3D tilt, quick Preview. */
-export function PosterCard({ competition, eager, onPreview }: { competition: Competition; eager?: boolean; onPreview?: (slug: string) => void }) {
+/** Competition Home poster tile: tall rounded poster, red ribbon when bookmarked, 3D tilt. */
+export function PosterCard({ competition, eager }: { competition: Competition; eager?: boolean }) {
   return (
     <TiltCard className="poster" max={12}>
       <Link to={`/competitions/${competition.slug}`} className="poster__link" aria-label={competition.title}>
@@ -16,11 +15,6 @@ export function PosterCard({ competition, eager, onPreview }: { competition: Com
           <span className="poster__title">{competition.title}</span>
         </span>
       </Link>
-      {onPreview && (
-        <button className="poster__preview glass" aria-label={`Preview ${competition.title}`} title="Preview" onClick={() => onPreview(competition.slug)}>
-          <Icon name="eye" size={16} />
-        </button>
-      )}
     </TiltCard>
   );
 }

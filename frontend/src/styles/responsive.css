@@ -894,16 +894,6 @@
   pointer-events: none;
 }
 
-/* ═══ Ticket preview on tablets / desktops: the whole ticket fits the screen height ═══ */
-@media (min-width: 768px) and (max-height: 820px) {
-  .tv { zoom: 0.86; }
-}
-@media (min-width: 768px) and (max-height: 720px) {
-  .tv { zoom: 0.76; }
-}
-@media (min-width: 768px) and (max-height: 640px) {
-  .tv { zoom: 0.68; }
-}
 
 /* ═══ Mail view: tickets centred; Reply / Forward sit on a solid fade so the receipt never shows through them ═══ */
 .mail-att__tickets {

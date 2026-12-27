@@ -5,12 +5,10 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { EmptyState, ErrorState, Loader } from '../../components/common/States';
 import { PostCard } from '../../components/feed/PostCard';
 import { PosterCard } from '../../components/competitions/PosterCard';
-import { CompetitionPreviewSheet } from '../../components/competitions/CompetitionPreviewSheet';
 import { SmartImage } from '../../components/common/SmartImage';
 import { cx } from '../../utils/format';
 
 export default function SavedPage() {
-  const [preview, setPreview] = useState<string | null>(null);
   const q = useQuery({ queryKey: ['saved'], queryFn: userApi.saved });
   const [tab, setTab] = useState<'posts' | 'competitions' | 'headlines'>('posts');
   const d = q.data;
@@ -31,7 +29,7 @@ export default function SavedPage() {
       {d && tab === 'competitions' && (
         <div className="poster-wall px">
           {d.competitions.map((c) => (
-            <PosterCard key={c.id} competition={{ ...c, saved: true, tags: [], gallery: [] }} onPreview={setPreview} />
+            <PosterCard key={c.id} competition={{ ...c, saved: true, tags: [], gallery: [] }} />
           ))}
         </div>
       )}
@@ -48,7 +46,6 @@ export default function SavedPage() {
           ))}
         </div>
       )}
-      <CompetitionPreviewSheet slug={preview} onClose={() => setPreview(null)} />
     </div>
   );
 }

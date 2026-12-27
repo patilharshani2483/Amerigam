@@ -26,7 +26,7 @@ export function createApp() {
             directives: {
               defaultSrc: ["'self'"],
               scriptSrc: ["'self'", 'https://accounts.google.com'],
-              frameSrc: ['https://accounts.google.com'],
+              frameSrc: ['https://accounts.google.com', 'https://maps.google.com', 'https://www.google.com'],
               connectSrc: ["'self'", 'https://accounts.google.com', 'wss:'],
               imgSrc: ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com', 'https://*.public.blob.vercel-storage.com'],
               styleSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com'],

@@ -13,6 +13,7 @@ import { ErrorState, Loader } from '../../components/common/States';
 import { TiltCard } from '../../components/animations/TiltCard';
 import { Reveal } from '../../components/animations/Reveal';
 import { clock, cx, dayMonth } from '../../utils/format';
+import { LiveLocation } from '../../components/competitions/LiveLocation';
 
 /** Competion In: poster, date/time, tags, prize & price, Book Ticket / Participate, About, Location gallery. */
 export default function CompetitionDetailPage() {
@@ -30,6 +31,7 @@ export default function CompetitionDetailPage() {
     onSuccess: (r) => {
       qc.setQueryData(['competition', slug], { ...comp.data!, saved: r.saved });
       void qc.invalidateQueries({ queryKey: ['competitions'] });
+      void qc.invalidateQueries({ queryKey: ['saved'] });
       toast.show(r.saved ? 'Saved for later' : 'Removed from saved', 'success');
     },
     onError: (e) => toast.show(e instanceof ApiError ? e.message : 'Failed', 'error'),
@@ -37,7 +39,6 @@ export default function CompetitionDetailPage() {
 
   const need = (to: string) => (user ? navigate(to) : navigate('/login', { state: { from: to } }));
   const c = comp.data;
-  const mapsUrl = c ? (c.latitude != null ? `https://www.google.com/maps/search/?api=1&query=${c.latitude},${c.longitude}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`) : '#';
 
   return (
     <div className="page comp-detail">
@@ -50,7 +51,7 @@ export default function CompetitionDetailPage() {
         }
         right={
           c && (
-            <button className={cx('icon-btn', c.saved && 't-accent')} aria-pressed={!!c.saved} aria-label={c.saved ? 'Remove from saved' : 'Save competition'} onClick={() => (user ? save.mutate() : navigate('/login'))}>
+            <button className={cx('icon-btn', c.saved && 't-accent')} aria-pressed={!!c.saved} aria-label={c.saved ? 'Remove from saved' : 'Save competition'} disabled={save.isPending} onClick={() => (user ? save.mutate() : navigate('/login'))}>
               <Icon name={c.saved ? 'bookmark-fill' : 'bookmark'} size={28} stroke={1.5} />
             </button>
           )
@@ -79,6 +80,16 @@ export default function CompetitionDetailPage() {
               </div>
               <span className="chip chip--lg chip--prize">Win Price: {c.prizeAP} AP</span>
               <span className="comp-detail__price">Price: {c.ticketPriceCAP} CAP</span>
+              <button
+                type="button"
+                className={cx('comp-detail__save', c.saved && 'is-saved')}
+                aria-pressed={!!c.saved}
+                disabled={save.isPending}
+                onClick={() => (user ? save.mutate() : navigate('/login', { state: { from: `/competitions/${c.slug}` } }))}
+              >
+                <Icon name={c.saved ? 'bookmark-fill' : 'bookmark'} size={18} />
+                {c.saved ? 'Saved' : 'Save it for later'}
+              </button>
             </div>
           </div>
           <div className="comp-detail__cta">
@@ -109,13 +120,7 @@ export default function CompetitionDetailPage() {
 
           <Reveal as="section">
             <h3 className="section-title">Location</h3>
-            <div className="comp-detail__loc">
-              <Icon name="location" size={30} stroke={1.3} />
-              <span className="grow">{c.address}</span>
-              <a className="btn btn--accent btn--sm" href={mapsUrl} target="_blank" rel="noopener noreferrer">
-                Get Location
-              </a>
-            </div>
+            <LiveLocation address={c.address} venue={c.venue} latitude={c.latitude} longitude={c.longitude} />
             {c.gallery.length > 0 && (
               <div className="comp-gallery">
                 {c.gallery.slice(0, 5).map((g, i) => (

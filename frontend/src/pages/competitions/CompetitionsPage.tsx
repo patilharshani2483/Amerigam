@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { competitionApi } from '../../api/endpoints';
@@ -6,7 +5,6 @@ import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Icon } from '../../components/common/Icon';
 import { PosterCard } from '../../components/competitions/PosterCard';
-import { CompetitionPreviewSheet } from '../../components/competitions/CompetitionPreviewSheet';
 import { CoverFlow } from '../../components/competitions/CoverFlow';
 import { EmptyState, ErrorState, Skeleton } from '../../components/common/States';
 import { Reveal } from '../../components/animations/Reveal';
@@ -14,7 +12,6 @@ import { cx } from '../../utils/format';
 
 /** Competition Home: 3-column poster wall. Trophy → Predict, bookmark → saved filter. */
 export default function CompetitionsPage() {
-  const [preview, setPreview] = useState<string | null>(null);
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const saved = params.get('saved') === '1';
@@ -57,6 +54,11 @@ export default function CompetitionsPage() {
             {c}
           </button>
         ))}
+        {user && (
+          <button className={cx('chip chip--saved', saved && 'is-active')} aria-pressed={saved} onClick={() => set({ saved: saved ? '' : '1' })}>
+            <Icon name={saved ? 'bookmark-fill' : 'bookmark'} size={14} /> Saved
+          </button>
+        )}
       </div>
       <div className="poster-wall px">
         {list.isLoading && Array.from({ length: 9 }, (_, i) => <Skeleton key={i} h={0} r={22} />)}
@@ -72,12 +74,11 @@ export default function CompetitionsPage() {
         <div className="poster-wall px">
           {list.data.map((c, i) => (
             <Reveal key={c.id} delay={i < 9 ? i * 0.03 : 0}>
-              <PosterCard competition={c} eager={i < 6} onPreview={setPreview} />
+              <PosterCard competition={c} eager={i < 6} />
             </Reveal>
           ))}
         </div>
       )}
-      <CompetitionPreviewSheet slug={preview} onClose={() => setPreview(null)} />
     </div>
   );
 }

@@ -12,13 +12,14 @@ import { SmartImage } from '../../components/common/SmartImage';
 import { Sheet } from '../../components/common/Sheet';
 import { Divider } from '../../components/common/Divider';
 import { EmptyState, ErrorState, Loader, Skeleton } from '../../components/common/States';
-import { ProfileCard, RichText } from '../../components/profiles/ProfileCard';
+import { ProfileCard } from '../../components/profiles/ProfileCard';
 import { PROFILE_TABS, StatsPill, TabRail, type ProfileTab } from '../../components/profiles/ProfileRails';
 import { ProfileStage } from '../../components/profiles/ProfileStage';
 import { EditProfileSheet } from '../../components/profiles/EditProfileSheet';
 import { ComposeSheet } from '../../components/messaging/ComposeSheet';
 import { Reveal } from '../../components/animations/Reveal';
 import { TiltCard } from '../../components/animations/TiltCard';
+import { AboutWiki } from '../../components/profiles/AboutWiki';
 import { absoluteUrl, cx } from '../../utils/format';
 
 /**
@@ -93,7 +94,7 @@ export default function ProfilePage() {
                     {tab === 'memories' && <MemoriesTab profile={p} />}
                     {tab === 'achievements' && <AchievementsTab username={p.username} />}
                     {tab === 'communities' && <CommunitiesTab username={p.username} />}
-                    {tab === 'about' && <AboutTab profile={p} />}
+                    {tab === 'about' && <AboutWiki profile={p} />}
                   </motion.div>
                 </AnimatePresence>
               </div>
@@ -367,29 +368,6 @@ function CommunitiesTab({ username }: { username: string }) {
           </TiltCard>
         </Reveal>
       ))}
-    </div>
-  );
-}
-
-function AboutTab({ profile }: { profile: Profile }) {
-  return (
-    <div className="about">
-      {profile.heroUrl && <SmartImage src={profile.heroUrl} alt="" className="about__bg" />}
-      <div className="about__text prewrap">{profile.about ? <RichText text={profile.about} /> : <span className="t-muted">{profile.isMe ? 'Add an About section from Edit profile.' : 'No about information yet.'}</span>}</div>
-      <dl className="about__facts">
-        <div>
-          <dt>Joined</dt>
-          <dd>{new Date(profile.createdAt).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</dd>
-        </div>
-        <div>
-          <dt>Connections</dt>
-          <dd>{profile.stats.followers}</dd>
-        </div>
-        <div>
-          <dt>AP points</dt>
-          <dd>{profile.stats.points}</dd>
-        </div>
-      </dl>
     </div>
   );
 }
