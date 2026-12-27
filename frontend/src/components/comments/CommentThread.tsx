@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { commentApi, userApi } from '../../api/endpoints';
@@ -157,6 +158,23 @@ function CommentItem({ comment, onReply, small }: { comment: Comment; onReply: (
   const [respect, setRespect] = useState({ on: comment.viewer.respected, n: comment.counts.respects });
   const [following, setFollowing] = useState(false);
   const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  // the menu closes on a tap / click anywhere else, or Escape (touch screens have no mouse-leave)
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!menuRef.current?.contains(t) && !moreRef.current?.contains(t)) setMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menu]);
   const mine = user?.id === comment.author.id;
 
   const respectMut = useMutation({
@@ -208,11 +226,22 @@ function CommentItem({ comment, onReply, small }: { comment: Comment; onReply: (
               <Icon name={following ? 'check' : 'plus'} size={13} stroke={2.6} />
             </button>
           )}
-          <button className="comment__more" aria-label="Comment options" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+          <button ref={moreRef} className="comment__more" aria-label="Comment options" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
             <Icon name="more-v" size={14} stroke={2.4} />
           </button>
+          <AnimatePresence>
           {menu && (
-            <div className="comment__menu" role="menu" onMouseLeave={() => setMenu(false)}>
+            <motion.div
+              ref={menuRef}
+              className="comment__menu"
+              role="menu"
+              onMouseLeave={() => setMenu(false)}
+              initial={{ opacity: 0, scale: 0.92, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: -2, transition: { duration: 0.12 } }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              style={{ transformOrigin: '100% 0%' }}
+            >
               <button role="menuitem" onClick={() => (setMenu(false), onReply())}>
                 Reply
               </button>
@@ -232,8 +261,9 @@ function CommentItem({ comment, onReply, small }: { comment: Comment; onReply: (
                 </button>
               )}
               <span className="comment__menu-time">{timeAgo(comment.createdAt)}</span>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
         <button
           className={cx('comment__respect', respect.on && 'is-on')}

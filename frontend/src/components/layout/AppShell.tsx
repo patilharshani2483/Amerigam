@@ -7,6 +7,7 @@ import { Composer } from '../feed/Composer';
 import { AvatarPrompt } from '../profiles/AvatarPrompt';
 import { usePointerFx } from '../../hooks/usePointerFx';
 import { useScrollingFlag } from '../../hooks/useScrollingFlag';
+import { usePressFx } from '../../hooks/usePressFx';
 import { Loader } from '../common/States';
 
 /**
@@ -25,6 +26,7 @@ export function AppShell() {
   const [composing, setComposing] = useState(false);
   usePointerFx();
   useScrollingFlag();
+  usePressFx();
   return (
     <div className="shell">
       <NavDock onCreate={() => setComposing(true)} />
