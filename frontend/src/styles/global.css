@@ -462,6 +462,10 @@ ul {
   flex: none;
   color: var(--c-verified);
 }
+/* events, brands and official accounts: brand red tick (people keep the blue one) */
+.verified--org {
+  color: var(--c-accent);
+}
 /* next to a name: raised and touching the last letter, as in the mockups */
 .username__name .verified,
 .verified--name {

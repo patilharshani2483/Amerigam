@@ -27,7 +27,7 @@ export const MailRow = memo(function MailRow({ thread, onStar }: { thread: MailT
           <div className="mail-row__top">
             <span className="mail-row__name">
               <span className="ellipsis">{who?.displayName ?? 'Amerigam'}</span>
-              {who?.verified && <VerifiedBadge size={16} />}
+              {who?.verified && <VerifiedBadge size={16} org={who?.isOrganization} />}
             </span>
             <time className="mail-row__time">{mailTime(thread.lastMessageAt)}</time>
           </div>

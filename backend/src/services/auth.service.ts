@@ -33,6 +33,7 @@ export const sessionUserSelect = {
   bio: true,
   role: true,
   verified: true,
+  isOrganization: true,
   credits: true,
   points: true,
   createdAt: true,

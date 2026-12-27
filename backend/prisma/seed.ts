@@ -49,6 +49,8 @@ type SeedUser = {
   displayName: string;
   avatar?: string;
   verified?: boolean;
+  /** event / brand account (red verified badge) rather than a person (blue) */
+  org?: boolean;
   respect: number;
   points?: number;
   bio?: string;
@@ -78,8 +80,8 @@ const PEOPLE: SeedUser[] = [
   { username: 'rohan.dance', displayName: 'Rohan Dance', avatar: 'rohan.dance.jpg', respect: 2500, points: 200, bio: 'Choreography nerd. Footwork, balance, timing.' },
   { username: 'taylorswift', displayName: 'Taylor Swift', avatar: 'taylorswift.jpg', verified: true, respect: 2300, points: 190 },
   { username: 'kabir.mk14', displayName: 'Kabir MK', avatar: 'kabir.mk14.jpg', respect: 2100, points: 170 },
-  { username: 'f1events', displayName: 'F1® Events', avatar: 'f1events.jpg', verified: true, respect: 1900, points: 0, bio: 'Official race-weekend experiences.' },
-  { username: 'fifaevents', displayName: 'FIFA® Events', avatar: 'fifaevents.jpg', verified: true, respect: 1800, points: 0, bio: 'Official football events & exhibition matches.' },
+  { username: 'f1events', displayName: 'F1® Events', avatar: 'f1events.jpg', verified: true, org: true, respect: 1900, points: 0, bio: 'Official race-weekend experiences.' },
+  { username: 'fifaevents', displayName: 'FIFA® Events', avatar: 'fifaevents.jpg', verified: true, org: true, respect: 1800, points: 0, bio: 'Official football events & exhibition matches.' },
   { username: 'rohanyadav', displayName: 'Rohan Yadav', respect: 1700, points: 150 },
   { username: 'rohanchauhan', displayName: 'Rohan Chauhan', avatar: 'rohan.dance.jpg', respect: 1600, points: 140 },
   // Community members filling the ranking between #16 and #28
@@ -136,6 +138,7 @@ async function main() {
       displayName: 'Amerigam',
       role: 'ADMIN',
       verified: true,
+      isOrganization: true,
       avatarUrl: '/assets/logos/amerigam-logo.svg',
       bio: 'Official Amerigam headlines & announcements.',
       termsAcceptedAt: new Date(),
@@ -147,6 +150,7 @@ async function main() {
       username: 'amerigam.events',
       displayName: 'Amerigam Events',
       verified: true,
+      isOrganization: true,
       isSystem: true,
       avatarUrl: '/assets/logos/amerigam-logo.svg',
     },
@@ -163,6 +167,7 @@ async function main() {
         avatarUrl: p.avatar ? `${IMG}/avatars/${p.avatar}` : null,
         heroUrl: p.hero ?? null,
         verified: !!p.verified,
+        isOrganization: !!p.org,
         respectCount: p.respect,
         points: p.points ?? 0,
         bio: p.bio ?? '',

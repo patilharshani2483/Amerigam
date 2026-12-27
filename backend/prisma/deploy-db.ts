@@ -69,10 +69,22 @@ async function importSnapshot(file: string) {
   console.log(`Imported ${total} rows from the snapshot.`);
 }
 
+/**
+ * Event / brand accounts get the red verified badge (people keep the blue one). Databases created
+ * before the isOrganization column existed have it false everywhere, so this marks the known official
+ * accounts. It only ever sets this one flag on these usernames, and does nothing once they are marked.
+ */
+const ORGANIZATIONS = ['amerigam', 'amerigam.events', 'f1events', 'fifaevents'];
+async function markOrganizations() {
+  const r = await prisma.user.updateMany({ where: { username: { in: ORGANIZATIONS }, isOrganization: false }, data: { isOrganization: true } });
+  if (r.count) console.log(`Marked ${r.count} official accounts as organizations.`);
+}
+
 async function main() {
   const users = await prisma.user.count();
   if (users > 0) {
     console.log(`Database already has ${users} users — leaving the data untouched.`);
+    await markOrganizations();
     return;
   }
   const snapshot = resolve(__dirname, 'data/snapshot.json');
@@ -84,6 +96,7 @@ async function main() {
     await prisma.$disconnect();
     execSync('npx tsx prisma/seed.ts', { cwd: resolve(__dirname, '..'), stdio: 'inherit' });
   }
+  await markOrganizations();
   await secureAdmins();
 }
 

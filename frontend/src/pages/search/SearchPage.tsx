@@ -131,7 +131,7 @@ export default function SearchPage() {
                             </span>
                           )}
                           <span className="grow ellipsis">
-                            <b>{s.label}</b> {s.verified && <VerifiedBadge size={12} />}
+                            <b>{s.label}</b> {s.verified && <VerifiedBadge size={12} org={s.isOrganization} />}
                             <span className="t-xs t-muted" style={{ display: 'block' }}>{s.sub}</span>
                           </span>
                           <Icon name="chevron-right" size={16} className="t-muted" />
@@ -218,7 +218,7 @@ function Mosaic({ users, posts }: { users: SearchPerson[]; posts: Post[] }) {
                     <Avatar src={it.p.author.avatarUrl} name={it.p.author.displayName} size={40} ring />
                     <span>
                       <b className="row gap-1">
-                        {it.p.author.displayName} {it.p.author.verified && <VerifiedBadge size={14} />}
+                        {it.p.author.displayName} {it.p.author.verified && <VerifiedBadge size={14} org={it.p.author.isOrganization} />}
                       </b>
                       <span className="t-xs">@{it.p.author.username}</span>
                     </span>
@@ -247,7 +247,7 @@ function PersonCard({ u }: { u: SearchPerson }) {
         <Avatar src={u.avatarUrl} name={u.displayName} size={48} />
         {u.verified && (
           <span className="person-card__badge">
-            <VerifiedBadge size={16} />
+            <VerifiedBadge size={16} org={u.isOrganization} />
           </span>
         )}
         <dl className="person-card__stats">

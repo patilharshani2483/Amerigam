@@ -6,6 +6,8 @@ export interface PublicUser {
   displayName: string;
   avatarUrl: string | null;
   verified: boolean;
+  /** event / brand account: red verified badge (people: blue) */
+  isOrganization?: boolean;
   role: Role;
 }
 
@@ -282,6 +284,7 @@ export interface Suggestion {
   imageUrl?: string | null;
   username?: string;
   verified?: boolean;
+  isOrganization?: boolean;
 }
 
 export interface RankingRow extends PublicUser {

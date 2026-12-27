@@ -93,14 +93,14 @@ export async function suggestions(req: Request, res: Response) {
   const [users, comps, boards] = await Promise.all([
     prisma.user.findMany({
       where: { isSystem: false, OR: [{ username: { startsWith: term.toLowerCase() } }, { displayName: { startsWith: term } }] },
-      select: { username: true, displayName: true, avatarUrl: true, verified: true },
+      select: { username: true, displayName: true, avatarUrl: true, verified: true, isOrganization: true },
       take: 6,
     }),
     prisma.competition.findMany({ where: { title: like(term) }, select: { title: true, slug: true, posterUrl: true, category: true }, take: 3 }),
     prisma.community.findMany({ where: { name: like(term) }, select: { name: true, slug: true, iconUrl: true }, take: 3 }),
   ]);
   ok(res, [
-    ...users.map((u) => ({ kind: 'person', label: u.displayName, sub: `@${u.username}`, username: u.username, imageUrl: u.avatarUrl, verified: u.verified, href: `/u/${u.username}` })),
+    ...users.map((u) => ({ kind: 'person', label: u.displayName, sub: `@${u.username}`, username: u.username, imageUrl: u.avatarUrl, verified: u.verified, isOrganization: u.isOrganization, href: `/u/${u.username}` })),
     ...comps.map((c) => ({ kind: 'competition', label: c.title, sub: c.category, imageUrl: c.posterUrl, href: `/competitions/${c.slug}` })),
     ...boards.map((b) => ({ kind: 'community', label: b.name, sub: 'Discussion board', imageUrl: b.iconUrl, href: `/discussion/${b.slug}` })),
   ]);

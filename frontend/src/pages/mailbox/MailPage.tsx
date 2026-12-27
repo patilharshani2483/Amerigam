@@ -110,7 +110,7 @@ export default function MailPage() {
             </Link>
             <div className="grow">
               <Link to={`/u/${first.sender.username}`} className="mail__sender">
-                {first.sender.displayName} {first.sender.verified && <VerifiedBadge size={16} />}
+                {first.sender.displayName} {first.sender.verified && <VerifiedBadge size={16} org={first.sender.isOrganization} />}
               </Link>
               <button className="mail__to" onClick={() => setShowTo((v) => !v)} aria-expanded={showTo}>
                 to {first.sender.id === user?.id ? others.map((o) => o.displayName).join(', ') : 'me'} <Icon name="chevron-down" size={14} />

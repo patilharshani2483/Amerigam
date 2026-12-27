@@ -117,7 +117,7 @@ export const MentionField = forwardRef<HTMLTextAreaElement | HTMLInputElement, P
                 >
                   <Avatar src={p.imageUrl} name={p.label} size={30} />
                   <span className="grow ellipsis">
-                    <b>{p.label}</b> {p.verified && <VerifiedBadge size={12} />}
+                    <b>{p.label}</b> {p.verified && <VerifiedBadge size={12} org={p.isOrganization} />}
                     <span className="t-xs t-muted"> {p.sub}</span>
                   </span>
                 </button>

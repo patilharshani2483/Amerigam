@@ -26,6 +26,7 @@ model User {
   about         String   @default("")
   role          String   @default("USER") // USER | ADMIN
   verified      Boolean  @default(false)
+  isOrganization Boolean @default(false) // events, brands, official accounts: red verified badge (people: blue)
   isSystem      Boolean  @default(false) // e.g. Amerigam Events mailer
   credits       Int      @default(1500) // CAP wallet
   points        Int      @default(0) // AP earned

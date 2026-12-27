@@ -39,6 +39,7 @@ export async function profile(req: Request, res: Response) {
     bio: user.bio,
     about: user.about,
     verified: user.verified,
+    isOrganization: user.isOrganization,
     role: user.role,
     isSystem: user.isSystem,
     createdAt: user.createdAt,

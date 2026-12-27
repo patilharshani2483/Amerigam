@@ -27,7 +27,7 @@ export function ProfileCard({ profile, onShare, onMenu, onFollow, onMessage, fol
         <div className="pcard__names">
           <span className="pcard__name">
             {profile.displayName}
-            {profile.verified && <VerifiedBadge size={17} />}
+            {profile.verified && <VerifiedBadge size={17} org={profile.isOrganization} />}
           </span>
           <span className="pcard__handle">@{profile.username}</span>
         </div>

@@ -1,6 +1,7 @@
-export function VerifiedBadge({ size = 16 }: { size?: number }) {
+/** Verified tick: blue for people, brand red for events and organizations. */
+export function VerifiedBadge({ size = 16, org = false }: { size?: number; org?: boolean }) {
   return (
-    <span className="verified" title="Verified" aria-label="Verified account">
+    <span className={org ? 'verified verified--org' : 'verified'} title={org ? 'Verified organization' : 'Verified'} aria-label={org ? 'Verified organization' : 'Verified account'}>
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
         <path
           fill="currentColor"
