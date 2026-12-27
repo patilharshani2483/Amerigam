@@ -33,18 +33,23 @@ export function ReactionPicker({ post, requireUser }: { post: Post; requireUser:
   const wrap = useRef<HTMLDivElement>(null);
   // press-and-hold opens the picker; the click that follows the hold must not also react
   const hold = useRef<{ timer: number; fired: boolean } | null>(null);
-  const startHold = () => {
+  const openPicker = () => {
+    if (hold.current) {
+      window.clearTimeout(hold.current.timer);
+      hold.current.fired = true;
+    }
+    if (requireUser()) setOpen(true);
+    navigator.vibrate?.(12);
+  };
+  const startHold = (e: { button: number }) => {
+    if (e.button !== 0) return;
     if (hold.current) window.clearTimeout(hold.current.timer);
     const h = { fired: false, timer: 0 };
-    h.timer = window.setTimeout(() => {
-      h.fired = true;
-      if (requireUser()) setOpen(true);
-      navigator.vibrate?.(12);
-    }, 450);
+    h.timer = window.setTimeout(openPicker, 350);
     hold.current = h;
   };
   const endHold = () => {
-    if (hold.current) window.clearTimeout(hold.current.timer);
+    if (hold.current && !hold.current.fired) window.clearTimeout(hold.current.timer);
   };
   const onTap = () => {
     const h = hold.current;
@@ -104,6 +109,8 @@ export function ReactionPicker({ post, requireUser }: { post: Post; requireUser:
     .map(([t]) => byType[t]?.emoji)
     .filter(Boolean);
   const mine = state.mine ? byType[state.mine] : null;
+  // your own emoji is already on the button: beside it show only the others' emoji and the total
+  const others = top.filter((e) => e !== mine?.emoji);
 
   return (
     <div className="react" ref={wrap}>
@@ -117,8 +124,12 @@ export function ReactionPicker({ post, requireUser }: { post: Post; requireUser:
         onPointerDown={startHold}
         onPointerUp={endHold}
         onPointerLeave={endHold}
-        onPointerCancel={endHold}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={(e) => {
+          // a long-press on touch screens (and a right-click) also opens the picker
+          e.preventDefault();
+          openPicker();
+        }}
+        onDragStart={(e) => e.preventDefault()}
         onKeyDown={(e) => {
           // keyboard: Alt+Enter / Shift+Enter opens the picker
           if ((e.altKey || e.shiftKey) && e.key === 'Enter') {
@@ -139,7 +150,7 @@ export function ReactionPicker({ post, requireUser }: { post: Post; requireUser:
       {total > 0 && (
         <span className="react__sum" aria-label={`${total} reactions`}>
           <span className="react__top" aria-hidden>
-            {top.map((e) => (
+            {others.map((e) => (
               <span key={e}>{e}</span>
             ))}
           </span>
