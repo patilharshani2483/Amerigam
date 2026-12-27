@@ -1435,3 +1435,19 @@
   overflow-x: clip;
   overflow-clip-margin: 12px; /* just inside the 13px page gutter */
 }
+
+/* Notifications: newest few first, the rest behind "View all" */
+.notif-list {
+  padding-top: 12px; /* clear of the sticky header fade */
+}
+.notif-more {
+  margin-top: 14px;
+  gap: 8px;
+}
+.notif-more__icon {
+  display: inline-grid;
+  transition: transform var(--dur-2);
+}
+.notif-more__icon.is-open {
+  transform: rotate(180deg);
+}
