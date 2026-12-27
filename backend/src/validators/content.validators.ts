@@ -30,6 +30,10 @@ export const createCommunitySchema = z.object({
   invite: z.array(z.string().trim().toLowerCase()).max(20).default([]),
 });
 
+export const inviteSchema = z.object({
+  invite: z.array(z.string().trim().toLowerCase()).min(1, 'Choose at least one person').max(20),
+});
+
 export const updateProfileSchema = z.object({
   displayName: z.string().trim().min(2).max(60).optional(),
   bio: z.string().trim().max(160).optional(),

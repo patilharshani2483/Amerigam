@@ -1451,3 +1451,43 @@
 .notif-more__icon.is-open {
   transform: rotate(180deg);
 }
+
+/* ═══ Invite-only boards ═══ */
+.board-hero__lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(244, 241, 237, 0.16);
+  color: var(--c-text-soft);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.thread__locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--c-text-soft);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.board-hero .btn,
+.board-hero__lock {
+  flex: none;
+  gap: 6px;
+}
+.board-hero .btn svg,
+.board-hero__lock svg {
+  flex: none;
+}
+@media (max-width: 420px) {
+  .board-hero__invite {
+    width: 36px;
+    padding: 0;
+  }
+  .board-hero__invite-label {
+    display: none;
+  }
+}

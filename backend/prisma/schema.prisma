@@ -13,71 +13,73 @@ datasource db {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  email         String   @unique
-  passwordHash  String?
-  googleId      String?  @unique
-  username      String   @unique
-  displayName   String
-  avatarUrl     String?
-  gender        String? // "female" | "male" as chosen at sign-up; null = not specified (neutral avatar)
-  heroUrl       String? // full-figure image for the profile stage
-  bio           String   @default("")
-  about         String   @default("")
-  role          String   @default("USER") // USER | ADMIN
-  verified      Boolean  @default(false)
-  isOrganization Boolean @default(false) // events, brands, official accounts: red verified badge (people: blue)
-  isSystem      Boolean  @default(false) // e.g. Amerigam Events mailer
-  credits       Int      @default(1500) // CAP wallet
-  points        Int      @default(0) // AP earned
-  respectCount  Int      @default(0) // respects received (denormalised for ranking)
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String?
+  googleId        String?   @unique
+  username        String    @unique
+  displayName     String
+  avatarUrl       String?
+  gender          String? // "female" | "male" as chosen at sign-up; null = not specified (neutral avatar)
+  heroUrl         String? // full-figure image for the profile stage
+  bio             String    @default("")
+  about           String    @default("")
+  role            String    @default("USER") // USER | ADMIN
+  verified        Boolean   @default(false)
+  isOrganization  Boolean   @default(false) // events, brands, official accounts: red verified badge (people: blue)
+  isSystem        Boolean   @default(false) // e.g. Amerigam Events mailer
+  credits         Int       @default(1500) // CAP wallet
+  points          Int       @default(0) // AP earned
+  respectCount    Int       @default(0) // respects received (denormalised for ranking)
   termsAcceptedAt DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  posts             Post[]
-  comments          Comment[]
-  postRespects      PostRespect[]
-  commentRespects   CommentRespect[]
-  reposts           Repost[]
-  savedPosts        SavedPost[]
-  headlines         Headline[]
-  savedHeadlines    SavedHeadline[]
-  ownedCommunities  Community[]               @relation("CommunityOwner")
-  memberships       CommunityMember[]
-  followers         Follow[]                  @relation("Following")
-  following         Follow[]                  @relation("Follower")
-  bookings          Booking[]
-  tickets           Ticket[]
-  participations    Participation[]
-  predictions       Prediction[]
-  savedCompetitions SavedCompetition[]
-  conversations     ConversationParticipant[]
-  sentMessages      Message[]
-  achievements      UserAchievement[]
-  memories          Memory[]
-  notifications     Notification[]            @relation("NotificationRecipient")
-  actedNotifications Notification[]           @relation("NotificationActor")
-  searches          SearchHistory[]
-  stories           Story[]
-  storyViews        StoryView[]
+  posts                Post[]
+  comments             Comment[]
+  postRespects         PostRespect[]
+  commentRespects      CommentRespect[]
+  reposts              Repost[]
+  savedPosts           SavedPost[]
+  headlines            Headline[]
+  savedHeadlines       SavedHeadline[]
+  ownedCommunities     Community[]               @relation("CommunityOwner")
+  memberships          CommunityMember[]
+  communityInvites     CommunityInvite[]         @relation("CommunityInvitee")
+  sentCommunityInvites CommunityInvite[]         @relation("CommunityInviter")
+  followers            Follow[]                  @relation("Following")
+  following            Follow[]                  @relation("Follower")
+  bookings             Booking[]
+  tickets              Ticket[]
+  participations       Participation[]
+  predictions          Prediction[]
+  savedCompetitions    SavedCompetition[]
+  conversations        ConversationParticipant[]
+  sentMessages         Message[]
+  achievements         UserAchievement[]
+  memories             Memory[]
+  notifications        Notification[]            @relation("NotificationRecipient")
+  actedNotifications   Notification[]            @relation("NotificationActor")
+  searches             SearchHistory[]
+  stories              Story[]
+  storyViews           StoryView[]
 
   @@index([respectCount, points])
 }
 
 model Headline {
-  id        String   @id @default(cuid())
+  id        String          @id @default(cuid())
   title     String
-  subtitle  String   @default("")
+  subtitle  String          @default("")
   imageUrl  String
   mediaUrl  String? // optional video for "Watch Now"
   linkUrl   String?
-  position  Int      @default(0)
-  active    Boolean  @default(true)
+  position  Int             @default(0)
+  active    Boolean         @default(true)
   authorId  String
-  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  author    User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
   saves     SavedHeadline[]
 
   @@index([active, position])
@@ -94,17 +96,17 @@ model SavedHeadline {
 }
 
 model Post {
-  id          String   @id @default(cuid())
+  id          String     @id @default(cuid())
   authorId    String
-  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author      User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
   content     String
   imageUrl    String?
   linkUrl     String? // optional external link shared with the post
-  layout      String   @default("FULL") // FULL | SIDE (image beside text)
+  layout      String     @default("FULL") // FULL | SIDE (image beside text)
   communityId String?
   community   Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
 
   comments Comment[]
   respects PostRespect[]
@@ -116,19 +118,19 @@ model Post {
 }
 
 model Comment {
-  id          String   @id @default(cuid())
+  id          String           @id @default(cuid())
   authorId    String
-  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author      User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
   postId      String?
-  post        Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
   communityId String?
-  community   Community? @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  community   Community?       @relation(fields: [communityId], references: [id], onDelete: Cascade)
   parentId    String?
-  parent      Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies     Comment[] @relation("Replies")
+  parent      Comment?         @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     Comment[]        @relation("Replies")
   content     String
   imageUrl    String?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime         @default(now())
   respects    CommentRespect[]
 
   @@index([postId, createdAt])
@@ -198,6 +200,7 @@ model Community {
   createdAt   DateTime @default(now())
 
   members  CommunityMember[]
+  invites  CommunityInvite[]
   comments Comment[]
   posts    Post[]
 }
@@ -205,12 +208,28 @@ model Community {
 model CommunityMember {
   userId      String
   communityId String
-  role        String   @default("MEMBER") // OWNER | MEMBER
-  joinedAt    DateTime @default(now())
+  role        String    @default("MEMBER") // OWNER | MEMBER
+  joinedAt    DateTime  @default(now())
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
 
   @@id([userId, communityId])
+}
+
+/**
+ * Boards are invite-only: a pending invitation lets one person join (it is used up when they do).
+ */
+model CommunityInvite {
+  id          String    @id @default(cuid())
+  communityId String
+  userId      String // the person invited
+  invitedById String
+  createdAt   DateTime  @default(now())
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User      @relation("CommunityInvitee", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy   User      @relation("CommunityInviter", fields: [invitedById], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, userId])
 }
 
 model Competition {
@@ -338,10 +357,10 @@ model Prediction {
 }
 
 model Conversation {
-  id            String   @id @default(cuid())
+  id            String                    @id @default(cuid())
   subject       String
-  createdAt     DateTime @default(now())
-  lastMessageAt DateTime @default(now())
+  createdAt     DateTime                  @default(now())
+  lastMessageAt DateTime                  @default(now())
   participants  ConversationParticipant[]
   messages      Message[]
 
@@ -376,8 +395,8 @@ model Message {
 }
 
 model Achievement {
-  id          String @id @default(cuid())
-  key         String @unique
+  id          String            @id @default(cuid())
+  key         String            @unique
   name        String
   description String
   rarity      String // RARE | EASY

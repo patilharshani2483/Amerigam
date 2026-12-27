@@ -10,6 +10,7 @@ r.post('/', requireAuth, imageUpload.single('icon'), c.create);
 r.get('/:slug', optionalAuth, c.detail);
 r.post('/:slug/join', requireAuth, c.join);
 r.delete('/:slug/join', requireAuth, c.leave);
+r.post('/:slug/invites', requireAuth, c.invite);
 r.get('/:slug/comments', optionalAuth, c.listComments);
 r.post('/:slug/comments', requireAuth, imageUpload.single('image'), c.addComment);
 export default r;

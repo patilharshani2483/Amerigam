@@ -20,10 +20,12 @@ interface Props {
   load: (cursor?: string) => Promise<Paged<Comment>>;
   submit: (v: { content: string; parentId?: string; image?: File | null }) => Promise<Comment>;
   emptyTitle?: string;
+  /** when set, the composer is replaced by this note (e.g. invite-only boards for non-members) */
+  lockedNote?: string;
 }
 
 /** Comments screen: avatar + @handle + text, Reply, a "+" connect button and Respect per comment. */
-export function CommentThread({ queryKey, load, submit, emptyTitle = 'Start the conversation' }: Props) {
+export function CommentThread({ queryKey, load, submit, emptyTitle = 'Start the conversation', lockedNote }: Props) {
   const { user } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
@@ -88,6 +90,11 @@ export function CommentThread({ queryKey, load, submit, emptyTitle = 'Start the 
         </button>
       )}
 
+      {lockedNote ? (
+        <p className="thread__composer thread__locked glass">
+          <Icon name="lock" size={18} /> {lockedNote}
+        </p>
+      ) : (
       <form
         className="thread__composer glass"
         onSubmit={(e) => {
@@ -138,6 +145,7 @@ export function CommentThread({ queryKey, load, submit, emptyTitle = 'Start the 
           )}
         </div>
       </form>
+      )}
     </div>
   );
 }

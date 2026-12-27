@@ -10,7 +10,7 @@ import { slugify } from '../utils/codes';
 import { created, ok } from '../utils/response';
 import { cursorArgs, pageQuery, paginate } from '../utils/pagination';
 import { parse } from '../utils/validate';
-import { createCommentSchema, createCommunitySchema } from '../validators/content.validators';
+import { createCommentSchema, createCommunitySchema, inviteSchema } from '../validators/content.validators';
 import { commentInclude, serializeComment } from '../services/serializers';
 import { addBoardComment } from '../services/social.service';
 import { notify } from '../services/notification.service';
@@ -25,17 +25,48 @@ function communityInclude(viewerId?: string) {
   return {
     _count: { select: { members: true, comments: true } },
     members: { where: { userId: viewerId ?? '__nobody__' }, select: { role: true } },
+    invites: { where: { userId: viewerId ?? '__nobody__' }, select: { id: true } },
     owner: { select: { username: true, displayName: true } },
   } as const;
 }
 
 type Row = {
   members: { role: string }[];
+  invites: { id: string }[];
   _count: { members: number; comments: number };
 } & Record<string, unknown>;
 
-function serialize({ members, _count, ...c }: Row) {
-  return { ...c, memberCount: _count.members, commentCount: _count.comments, membership: members[0]?.role ?? null };
+function serialize({ members, invites, _count, ...c }: Row) {
+  const membership = members[0]?.role ?? null;
+  // boards are invite-only: 'invited' tells the viewer they may join
+  return { ...c, memberCount: _count.members, commentCount: _count.comments, membership, invited: !membership && invites.length > 0 };
+}
+
+/** Saves a pending invitation for each username (skipping members and the inviter) and notifies them. */
+async function inviteUsers(community: { id: string; slug: string; name: string }, inviter: { id: string; username: string }, usernames: string[]) {
+  const people = await prisma.user.findMany({
+    where: {
+      username: { in: usernames.map((u) => u.replace(/^@/, '')) },
+      isSystem: false,
+      id: { not: inviter.id },
+      memberships: { none: { communityId: community.id } },
+    },
+    select: { id: true },
+  });
+  for (const p of people) {
+    await prisma.communityInvite.upsert({
+      where: { communityId_userId: { communityId: community.id, userId: p.id } },
+      update: {},
+      create: { communityId: community.id, userId: p.id, invitedById: inviter.id },
+    });
+    await notify(p.id, {
+      type: NOTIFICATION_TYPES.INVITE,
+      message: `@${inviter.username} invited you to the “${community.name}” board`,
+      link: `/discussion/${community.slug}`,
+      actorId: inviter.id,
+    });
+  }
+  return people.length;
 }
 
 export async function topics(_req: Request, res: Response) {
@@ -66,9 +97,6 @@ export async function create(req: Request, res: Response) {
   let slug = base;
   for (let i = 2; await prisma.community.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${base}-${i}`;
 
-  const invitees = input.invite.length
-    ? await prisma.user.findMany({ where: { username: { in: input.invite.map((u) => u.replace(/^@/, '')) }, isSystem: false }, select: { id: true } })
-    : [];
   const community = await prisma.community.create({
     data: {
       slug,
@@ -81,18 +109,7 @@ export async function create(req: Request, res: Response) {
     },
     include: communityInclude(user.id),
   });
-  await Promise.all(
-    invitees
-      .filter((i) => i.id !== user.id)
-      .map((i) =>
-        notify(i.id, {
-          type: NOTIFICATION_TYPES.INVITE,
-          message: `@${user.username} invited you to the “${community.name}” board`,
-          link: `/discussion/${community.slug}`,
-          actorId: user.id,
-        }),
-      ),
-  );
+  if (input.invite.length) await inviteUsers(community, user, input.invite);
   created(res, serialize(community as unknown as Row));
 }
 
@@ -100,14 +117,30 @@ export async function join(req: Request, res: Response) {
   const userId = me(req).id;
   const community = await prisma.community.findUnique({ where: { slug: String(req.params.slug) } });
   if (!community) throw ApiError.notFound('Board');
-  await prisma.communityMember.upsert({
-    where: { userId_communityId: { userId, communityId: community.id } },
-    update: {},
-    create: { userId, communityId: community.id },
-  });
+  const already = await prisma.communityMember.findUnique({ where: { userId_communityId: { userId, communityId: community.id } } });
+  if (!already) {
+    // invite-only: joining needs a pending invitation, which is used up here
+    const invite = await prisma.communityInvite.findUnique({ where: { communityId_userId: { communityId: community.id, userId } } });
+    if (!invite) throw new ApiError(403, 'INVITE_REQUIRED', 'This board is invite-only. Ask a member to invite you.');
+    await prisma.$transaction([
+      prisma.communityMember.create({ data: { userId, communityId: community.id } }),
+      prisma.communityInvite.delete({ where: { id: invite.id } }),
+    ]);
+  }
   const members = await prisma.communityMember.count({ where: { communityId: community.id } });
   if (members >= 5) await award(community.ownerId, 'founder');
   ok(res, { membership: 'MEMBER', memberCount: members });
+}
+
+/** Members invite people to their board. */
+export async function invite(req: Request, res: Response) {
+  const user = me(req);
+  const { invite: usernames } = parse(inviteSchema, req.body);
+  const community = await prisma.community.findUnique({ where: { slug: String(req.params.slug) } });
+  if (!community) throw ApiError.notFound('Board');
+  const member = await prisma.communityMember.findUnique({ where: { userId_communityId: { userId: user.id, communityId: community.id } } });
+  if (!member) throw ApiError.forbidden('Only members can invite people to this board');
+  ok(res, { invited: await inviteUsers(community, user, usernames) });
 }
 
 export async function leave(req: Request, res: Response) {

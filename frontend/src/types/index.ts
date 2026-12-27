@@ -71,6 +71,8 @@ export interface Community {
   memberCount: number;
   commentCount?: number;
   membership?: 'OWNER' | 'MEMBER' | null;
+  /** boards are invite-only: true when the viewer has a pending invitation */
+  invited?: boolean;
   role?: string;
 }
 

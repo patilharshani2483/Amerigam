@@ -72,6 +72,7 @@ export const communityApi = {
   create: (v: { name: string; topic: string; description?: string; invite: string[] }) => api.post<Community>('/communities', v),
   join: (slug: string) => api.post<{ membership: string; memberCount: number }>(`/communities/${slug}/join`),
   leave: (slug: string) => api.del<{ membership: null; memberCount: number }>(`/communities/${slug}/join`),
+  invite: (slug: string, usernames: string[]) => api.post<{ invited: number }>(`/communities/${slug}/invites`, { invite: usernames }),
   comments: (slug: string, cursor?: string) => paged<Comment>(`/communities/${slug}/comments`, { cursor, limit: 50 }),
   comment: (slug: string, v: { content: string; parentId?: string; image?: File | null }) =>
     api.post<Comment>(`/communities/${slug}/comments`, toFormData({ content: v.content, parentId: v.parentId, image: v.image ?? undefined })),

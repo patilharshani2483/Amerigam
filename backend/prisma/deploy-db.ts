@@ -80,11 +80,33 @@ async function markOrganizations() {
   if (r.count) console.log(`Marked ${r.count} official accounts as organizations.`);
 }
 
+/**
+ * Boards became invite-only. Invitations sent before that only exist as INVITE notifications, so each
+ * one becomes a pending invitation (unless the person already joined). Adds rows only, never changes or
+ * removes existing data, and does nothing once every old invitation has its row.
+ */
+async function backfillInvites() {
+  const notes = await prisma.notification.findMany({ where: { type: 'INVITE', link: { startsWith: '/discussion/' } }, select: { userId: true, actorId: true, link: true, createdAt: true } });
+  let added = 0;
+  for (const n of notes) {
+    const community = await prisma.community.findUnique({ where: { slug: n.link!.slice('/discussion/'.length) }, select: { id: true, ownerId: true } });
+    if (!community) continue;
+    const member = await prisma.communityMember.findUnique({ where: { userId_communityId: { userId: n.userId, communityId: community.id } } });
+    if (member) continue;
+    const exists = await prisma.communityInvite.findUnique({ where: { communityId_userId: { communityId: community.id, userId: n.userId } } });
+    if (exists) continue;
+    await prisma.communityInvite.create({ data: { communityId: community.id, userId: n.userId, invitedById: n.actorId ?? community.ownerId, createdAt: n.createdAt } });
+    added++;
+  }
+  if (added) console.log(`Created ${added} pending board invitations from earlier invite notifications.`);
+}
+
 async function main() {
   const users = await prisma.user.count();
   if (users > 0) {
     console.log(`Database already has ${users} users — leaving the data untouched.`);
     await markOrganizations();
+    await backfillInvites();
     return;
   }
   const snapshot = resolve(__dirname, 'data/snapshot.json');

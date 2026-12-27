@@ -95,11 +95,9 @@ export async function addBoardComment(actor: Actor, slug: string, input: { conte
   if (!community) throw ApiError.notFound('Board');
   const parent = input.parentId ? await prisma.comment.findUnique({ where: { id: input.parentId } }) : null;
   if (input.parentId && parent?.communityId !== community.id) throw ApiError.badRequest('Reply target is not on this board');
-  await prisma.communityMember.upsert({
-    where: { userId_communityId: { userId: actor.id, communityId: community.id } },
-    update: {},
-    create: { userId: actor.id, communityId: community.id },
-  });
+  // invite-only boards: only members post (commenting no longer joins you automatically)
+  const member = await prisma.communityMember.findUnique({ where: { userId_communityId: { userId: actor.id, communityId: community.id } } });
+  if (!member) throw new ApiError(403, 'MEMBERS_ONLY', 'Only members can post on this board. Ask a member to invite you.');
   const comment = await prisma.comment.create({
     data: { content: input.content, parentId: input.parentId, communityId: community.id, authorId: actor.id, imageUrl },
     include: commentInclude(actor.id),
