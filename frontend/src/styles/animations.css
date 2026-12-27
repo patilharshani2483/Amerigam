@@ -125,19 +125,20 @@
       .poster, .person-card, .notif, .mail-row, .rank-row, .community-tile, .board-card,
       .wiki__honours li, .wiki__section, .wiki__box, .liveloc, .comp-gallery__item,
       .comp-detail__about, .receipt, .shelf__card, .gallery > *, .mosaic > *, .results > *,
-      .achievements__group, .about, .section-title, .form-card .field
+      .achievements__group, .about, .form-card .field
     ) {
       animation: scroll-in linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 55%;
+      animation-range: entry 5% cover 28%;
     }
   }
 }
+/* Apple-Wallet-like settle: tiles rise and grow into place over a longer stretch of scroll */
 @keyframes scroll-in {
   from {
     opacity: 0;
-    translate: 0 26px;
-    scale: 0.97;
+    translate: 0 44px;
+    scale: 0.94;
   }
   to {
     opacity: 1;
@@ -166,5 +167,30 @@
     opacity: 1;
     translate: 0 0;
     scale: 1;
+  }
+}
+
+/* ═══ Section headings rise in on their own (Apple product-page style) ═══
+   Big titles lift up and sharpen a beat ahead of the tiles under them. Scroll-driven, no JS. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .page :is(.section-title, .shelf__head, .wiki__title, .comp-detail__title, .form-card__title) {
+      animation: heading-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+@keyframes heading-rise {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
   }
 }
