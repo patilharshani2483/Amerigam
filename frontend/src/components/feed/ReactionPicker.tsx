@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation } from '@tanstack/react-query';
 import { postApi } from '../../api/endpoints';
@@ -41,8 +41,14 @@ export function ReactionPicker({ post, requireUser }: { post: Post; requireUser:
     if (requireUser()) setOpen(true);
     navigator.vibrate?.(12);
   };
-  const startHold = (e: { button: number }) => {
+  const startHold = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
+    // keep the pointer on the button for the whole press, so a small wobble can't cancel the hold
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* not supported: the hold still works without it */
+    }
     if (hold.current) window.clearTimeout(hold.current.timer);
     const h = { fired: false, timer: 0 };
     h.timer = window.setTimeout(openPicker, 350);
@@ -56,9 +62,24 @@ export function ReactionPicker({ post, requireUser }: { post: Post; requireUser:
     hold.current = null;
     if (h?.fired) return; // that press opened the picker
     if (!requireUser()) return;
-    if (open) return setOpen(false);
+    window.clearTimeout(hover.current); // a tap is a decision: don't pop the row open afterwards
+    setOpen(false);
     mut.mutate(state.mine ? null : 'fire'); // tap: 🔥, or take your reaction back
   };
+
+  // desktop: resting the mouse on the button opens the row too (and it closes once the mouse leaves)
+  const hover = useRef(0);
+  const onEnter = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    window.clearTimeout(hover.current);
+    hover.current = window.setTimeout(() => setOpen(true), 550);
+  };
+  const onLeave = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    window.clearTimeout(hover.current);
+    hover.current = window.setTimeout(() => setOpen(false), 380);
+  };
+  useEffect(() => () => window.clearTimeout(hover.current), []);
 
   // live updates pushed over the socket land in the post; follow them unless a request is in flight
   useEffect(() => setState((s) => ({ ...s, counts: post.reactions ?? {} })), [post.reactions]);
@@ -113,7 +134,7 @@ export function ReactionPicker({ post, requireUser }: { post: Post; requireUser:
   const others = top.filter((e) => e !== mine?.emoji);
 
   return (
-    <div className="react" ref={wrap}>
+    <div className="react" ref={wrap} onPointerEnter={onEnter} onPointerLeave={onLeave}>
       <button
         type="button"
         className={cx('icon-btn icon-btn--sm react__btn', mine && 'is-on')}
