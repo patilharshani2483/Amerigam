@@ -143,6 +143,7 @@ export function NavDock({ onCreate }: Props) {
                   <span className="tabbar__sonar" />
                   <span className="tabbar__orbit" />
                 </span>
+                <span className="tabbar__hint" aria-hidden="true" />
               </NavLink>
               {TABS.map((t, i) => (
                 <NavLink

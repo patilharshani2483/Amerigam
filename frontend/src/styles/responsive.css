@@ -1010,3 +1010,72 @@
     box-shadow: 0 0 0 2px var(--c-white);
   }
 }
+
+/* ═══ Side menu launcher: bigger, ringed, easy to spot ═══
+   Your profile picture in a 60px disc with a red → ivory gradient ring and a soft red glow. It peeks
+   out of the edge (about 70% visible) with a small red arrow tab pointing into the screen, so it
+   reads as "open the menu". The stray orbit dot is gone; the sonar rings stay. */
+@media (max-width: 1023.98px) {
+  .tabbar[data-open] .tabbar__item.tabbar__launcher:first-child {
+    left: -6px;
+    top: -6px;
+    width: 60px;
+    height: 60px;
+    padding: 3.5px;
+    border: 0;
+    overflow: visible !important;
+    background:
+      conic-gradient(from 220deg, #c9313b, #f4f1ed 22%, #c9313b 48%, #6f1a21 74%, #c9313b) border-box;
+    box-shadow:
+      0 0 0 1px rgba(21, 23, 24, 0.9),
+      0 0 22px rgba(201, 49, 59, 0.45),
+      0 10px 24px rgba(0, 0, 0, 0.55);
+  }
+  .tabbar[data-open] .tabbar__item.tabbar__launcher:first-child .avatar {
+    box-shadow: 0 0 0 2px var(--c-bg) !important;
+  }
+  .tabbar[data-open] .tabbar__item.tabbar__launcher:first-child .tabbar__orbit {
+    display: none;
+  }
+  .tabbar[data-open] .tabbar__item.tabbar__launcher:first-child::before {
+    inset: -5px;
+    opacity: 0.7;
+  }
+  /* the arrow tab on the screen side of the disc */
+  .tabbar[data-edge] .tabbar__item.tabbar__launcher:first-child > .tabbar__hint {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin-top: -9px;
+    border-radius: 50%;
+    background:
+      no-repeat center / 10px 10px
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E"),
+      var(--c-accent);
+    box-shadow: 0 0 0 2px var(--c-bg), 0 4px 10px rgba(201, 49, 59, 0.5);
+    pointer-events: none;
+    transition: opacity 200ms ease, scale 260ms var(--ease-spring);
+  }
+  .tabbar[data-edge='left'] .tabbar__item.tabbar__launcher:first-child > .tabbar__hint {
+    right: -9px;
+  }
+  .tabbar[data-edge='right'] .tabbar__item.tabbar__launcher:first-child > .tabbar__hint {
+    left: -9px;
+    rotate: 180deg;
+  }
+  .tabbar[data-open='true'] .tabbar__item.tabbar__launcher:first-child > .tabbar__hint {
+    opacity: 0;
+    scale: 0.4;
+  }
+  /* peek further out of the edge and stay clearly visible */
+  html .tabbar[data-edge='left'][data-open='false'] {
+    translate: -12% -50%;
+    opacity: 0.95;
+  }
+  html .tabbar[data-edge='right'][data-open='false'] {
+    translate: 12% -50%;
+    opacity: 0.95;
+  }
+}
