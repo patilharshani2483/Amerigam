@@ -4958,3 +4958,10 @@ a:focus-visible > .avatar,
   width: 20px;
   height: 20px;
 }
+
+/* while the page scrolls, the dock's decorative loops hold still (they resume right after) */
+html[data-scrolling] .tabbar *,
+html[data-scrolling] .tabbar *::before,
+html[data-scrolling] .tabbar *::after {
+  animation-play-state: paused !important;
+}

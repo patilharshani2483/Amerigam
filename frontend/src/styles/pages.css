@@ -1885,3 +1885,24 @@
 .post-board__bar {
   justify-content: flex-end;
 }
+
+/* ═══ Polish pass ═══ */
+/* mail: "Sahil Chauhan  to me" (the two sat glued together) */
+.mail__to {
+  margin-left: 6px;
+}
+/* board / discussion title stays on one line next to its buttons; long names end in … */
+.board-hero .grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.board-hero h2 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+.board-hero > .btn,
+.board-hero > .board-hero__lock {
+  flex: none;
+}

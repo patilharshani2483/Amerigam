@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, Navigate } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { Loader } from '../components/common/States';
 import { AdminRoute, ProtectedRoute } from './guards';
@@ -54,6 +54,7 @@ export function AppRoutes() {
             <Route path="/discussion" element={<DiscussionPage />} />
             <Route path="/discussion/:slug" element={<BoardPage />} />
             <Route path="/search" element={<SearchPage />} />
+            <Route path="/explore" element={<Navigate to="/search" replace />} />
             <Route path="/ranking" element={<RankingPage />} />
             <Route path="/competitions" element={<CompetitionsPage />} />
             <Route path="/competitions/:slug" element={<CompetitionDetailPage />} />

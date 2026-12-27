@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { userApi } from '../../api/endpoints';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -7,6 +8,13 @@ import { PostCard } from '../../components/feed/PostCard';
 import { PosterCard } from '../../components/competitions/PosterCard';
 import { SmartImage } from '../../components/common/SmartImage';
 import { cx } from '../../utils/format';
+
+/** What an empty tab says, and where to go to find something worth saving. */
+const SAVED_HINT = {
+  posts: { text: 'Tap the bookmark on any post to keep it here.', cta: 'Browse posts', to: '/' },
+  competitions: { text: 'Save a competition to find it again quickly.', cta: 'See competitions', to: '/competitions' },
+  headlines: { text: 'Bookmark a headline on Home to watch it later.', cta: 'Go to headlines', to: '/' },
+} as const;
 
 export default function SavedPage() {
   const q = useQuery({ queryKey: ['saved'], queryFn: userApi.saved });
@@ -24,7 +32,19 @@ export default function SavedPage() {
       </div>
       {q.isLoading && <Loader />}
       {q.isError && <ErrorState error={q.error} />}
-      {d && d[tab].length === 0 && <EmptyState icon="bookmark" title={`No saved ${tab}`} />}
+      {d && d[tab].length === 0 && (
+        <EmptyState
+          icon="bookmark"
+          title={`No saved ${tab}`}
+          action={
+            <Link to={SAVED_HINT[tab].to} className="btn btn--accent btn--sm">
+              {SAVED_HINT[tab].cta}
+            </Link>
+          }
+        >
+          {SAVED_HINT[tab].text}
+        </EmptyState>
+      )}
       {d && tab === 'posts' && d.posts.map((p) => <PostCard key={p.id} post={p} />)}
       {d && tab === 'competitions' && (
         <div className="poster-wall px">

@@ -7,12 +7,14 @@ import { BrandBar } from './BrandBar';
 import { Composer } from '../feed/Composer';
 import { AvatarPrompt } from '../profiles/AvatarPrompt';
 import { usePointerFx } from '../../hooks/usePointerFx';
+import { useScrollingFlag } from '../../hooks/useScrollingFlag';
 
 /** Authenticated chrome: navigation + routed page with depth transitions + global composer. */
 export function AppShell() {
   const location = useLocation();
   const [composing, setComposing] = useState(false);
   usePointerFx();
+  useScrollingFlag();
   return (
     <div className="shell">
       <NavDock onCreate={() => setComposing(true)} />
