@@ -4669,3 +4669,56 @@ a:focus-visible > .avatar,
   gap: 4px;
   font-size: var(--fs-sm);
 }
+
+/* ═══ One icon scale across every page ═══
+   CSS sizes win over the width/height attributes, so each kind of control has the same icon size
+   everywhere. Decorative art (empty states, profile stage stats, share tiles) keeps its own size. */
+:root {
+  --icon-header: 26px; /* page header controls: back, bell, log out, menu, trophy, bookmark */
+  --icon-btn: 22px; /* round icon buttons in content */
+  --icon-btn-sm: 20px; /* compact icon buttons: post actions, card / row actions */
+  --icon-text: 18px; /* icon next to a label inside a button */
+  --icon-menu: 20px; /* menu / list rows */
+  --icon-stroke: 1.6;
+}
+.icon-btn > svg {
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+}
+.icon-btn--sm > svg,
+.post__actions .icon-btn > svg,
+.post__respect > svg {
+  width: var(--icon-btn-sm);
+  height: var(--icon-btn-sm);
+}
+.page-header__side .icon-btn > svg,
+.page-header__side .ranking__badge > svg,
+.mail__bar .icon-btn > svg,
+.profile__head .icon-btn > svg,
+.home-head__actions .icon-btn > svg,
+.home-head__logo + .wordmark + .home-head__actions > a > svg {
+  width: var(--icon-header);
+  height: var(--icon-header);
+  stroke-width: var(--icon-stroke);
+}
+.btn > svg:not(:only-child) {
+  width: var(--icon-text);
+  height: var(--icon-text);
+}
+.menu-list svg {
+  width: var(--icon-menu);
+  height: var(--icon-menu);
+}
+.rail__link > svg {
+  width: 22px;
+  height: 22px;
+}
+.stats-pill__item > svg {
+  width: 22px;
+  height: 22px;
+}
+/* the Google mark keeps its brand size */
+.login__google > svg {
+  width: 26px;
+  height: 26px;
+}
