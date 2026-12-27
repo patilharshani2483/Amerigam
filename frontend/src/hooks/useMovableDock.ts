@@ -15,10 +15,19 @@ const HOLD_MS = 320;
 const DEFAULT: DockPlace = { edge: 'left', x: 0, y: 0.5 };
 const EDGES: DockEdge[] = ['bottom', 'left', 'right', 'free'];
 
+/** a side dock stays in the middle band of the screen: never up at the top */
+const SIDE_MIN_Y = 0.3;
+const SIDE_MAX_Y = 0.8;
+const clampY = (y: number) => Math.min(SIDE_MAX_Y, Math.max(SIDE_MIN_Y, y));
+
 function load(): DockPlace {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (v && EDGES.includes(v.edge) && typeof v.x === 'number' && typeof v.y === 'number') return v;
+    if (v && EDGES.includes(v.edge) && typeof v.x === 'number' && typeof v.y === 'number') {
+      // older saves could float anywhere; now it is only ever a side (round menu) or the bottom bar
+      if (v.edge === 'free') return { edge: v.x < 0.5 ? 'left' : 'right', x: 0, y: clampY(v.y) };
+      return v.edge === 'bottom' ? v : { ...v, y: clampY(v.y) };
+    }
   } catch {
     /* ignore */
   }
@@ -64,6 +73,7 @@ export function useMovableDock() {
     const m = 8;
     if (r.top < m) y += (m - r.top) / vh;
     else if (r.bottom > vh - m) y -= (r.bottom - (vh - m)) / vh;
+    if (place.edge === 'left' || place.edge === 'right') y = clampY(y);
     if (place.edge === 'free') {
       if (r.left < m) x += (m - r.left) / vw;
       else if (r.right > vw - m) x -= (r.right - (vw - m)) / vw;
@@ -101,11 +111,13 @@ export function useMovableDock() {
     // where the finger lets go decides the docking (more natural than the dock's own centre)
     const fx = e.clientX;
     const fy = e.clientY;
-    const edge: DockEdge = fx < vw * 0.2 ? 'left' : fx > vw * 0.8 ? 'right' : fy > vh * 0.82 ? 'bottom' : 'free';
+    // only two kinds of home: the bottom bar (dropped low on the screen) or a side, as the round menu.
+    // It never parks at the top and no longer floats in the middle.
+    const edge: DockEdge = fy > vh * 0.72 ? 'bottom' : fx < vw / 2 ? 'left' : 'right';
     // FLIP: glide from the drop point into the final spot
     el.style.transform = '';
     el.classList.remove('is-lifted');
-    flushSync(() => setPlace({ edge, x: cx / vw, y: cy / vh }));
+    flushSync(() => setPlace({ edge, x: cx / vw, y: edge === 'bottom' ? cy / vh : clampY(cy / vh) }));
     const after = el.getBoundingClientRect();
     const dx = cx - (after.left + after.width / 2);
     const dy = cy - (after.top + after.height / 2);

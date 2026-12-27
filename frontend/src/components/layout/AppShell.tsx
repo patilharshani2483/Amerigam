@@ -3,7 +3,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { NavDock } from '../navigation/NavDock';
 import { PageTransition } from './PageTransition';
-import { BrandBar } from './BrandBar';
 import { Composer } from '../feed/Composer';
 import { AvatarPrompt } from '../profiles/AvatarPrompt';
 import { usePointerFx } from '../../hooks/usePointerFx';
@@ -19,8 +18,6 @@ export function AppShell() {
     <div className="shell">
       <NavDock onCreate={() => setComposing(true)} />
       <main className="shell__main" id="main">
-        {/* home has its own header with the headline ticker */}
-        {location.pathname !== '/' && <BrandBar />}
         <AnimatePresence mode="wait" initial={false}>
           <PageTransition key={location.pathname}>
             <Outlet />
