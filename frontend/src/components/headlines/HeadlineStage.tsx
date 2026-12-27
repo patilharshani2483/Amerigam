@@ -129,6 +129,7 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
     // Short screens (phones in landscape): a wide card tucked under the header, dots beside it.
     const short = vh < 500 && colW > vh;
     let cardW: number, cardH: number, top0: number, chromeX: number, chromeY: number;
+    let left0 = PAD;
     if (short) {
       top0 = HEADER_H + 10;
       cardH = Math.max(170, vh - top0 - 92);
@@ -145,6 +146,9 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
         cardW = cardH / CARD_RATIO;
       }
       top0 = headerTotal + Math.max(24, (vh - headerTotal - cardH - 90) * 0.3);
+      // when the card is held back by the screen height, centre the deck (card + its two 15px peeks)
+      // in the column so it lines up with the dots under it instead of hugging the left edge
+      left0 = Math.max(PAD, Math.round((colW - (cardW + 30)) / 2));
       chromeX = PAD;
       chromeY = top0 + cardH + 14;
     }
@@ -155,7 +159,7 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
       vh,
       cardW,
       cardH,
-      left0: PAD,
+      left0,
       top0,
       distance: Math.max(260, spacerH - 16),
       spacer: spacerH,

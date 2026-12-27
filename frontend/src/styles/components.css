@@ -4088,7 +4088,8 @@ a.mail__sender:hover {
 }
 .stage-card__title {
   font-size: clamp(16px, 4.4vw, 20px);
-  -webkit-line-clamp: 1;
+  /* two lines, so headlines like "If you started it, finish it." are never cut */
+  -webkit-line-clamp: 2;
 }
 .stage-card__sub {
   font-size: 12px;
