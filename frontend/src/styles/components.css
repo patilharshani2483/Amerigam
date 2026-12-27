@@ -1662,7 +1662,7 @@
   }
 }
 .stage-card[data-swap='out'] {
-  animation: stage-swap-out 520ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: stage-swap-out 440ms cubic-bezier(0.25, 0.8, 0.3, 1) forwards;
   pointer-events: none;
 }
 .stage-card[data-swap='back'] {
@@ -1676,11 +1676,13 @@
   cursor: grabbing;
 }
 @keyframes stage-swap-out {
-  70% {
+  /* starts wherever the finger let go (inline translate / rotate) and carries on off-screen */
+  60% {
     opacity: 1;
   }
   to {
-    translate: -115% 0;
+    translate: -118% 0;
+    rotate: -7deg;
     opacity: 0;
   }
 }

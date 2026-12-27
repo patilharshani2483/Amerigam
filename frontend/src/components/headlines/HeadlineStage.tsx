@@ -111,7 +111,7 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
   const [interactive, setInteractive] = useState(true);
   const interactiveRef = useRef(true);
   const lastProgress = useRef(-1);
-  const drag = useRef<{ x: number; id: number; dx: number } | null>(null);
+  const drag = useRef<{ x: number; id: number; dx: number; t: number; vx: number } | null>(null);
   const [paused, setPaused] = useState(false);
   const canHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const [tabHidden, setTabHidden] = useState(false);
@@ -280,7 +280,7 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
       if (!reduce && progressRef.current < 0.02) {
         const el = dir === 1 ? cardRefs.current[prev] : cardRefs.current[v];
         if (el) {
-          el.style.translate = '';
+          if (dir === -1) el.style.translate = '';
           el.dataset.swap = dir === 1 ? 'out' : 'come';
         }
       }
@@ -296,6 +296,8 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
       const el = e.currentTarget;
       if (e.target !== el) return;
       if (el.dataset.swap === 'out') {
+        el.style.translate = '';
+        el.style.rotate = '';
         el.dataset.swap = 'back';
         render();
       } else delete el.dataset.swap;
@@ -350,13 +352,18 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
               onAnimationEnd={onSwapEnd}
               onPointerDown={(e) => {
                 if (!isFront || !interactive) return;
-                drag.current = { x: e.clientX, id: e.pointerId, dx: 0 };
+                drag.current = { x: e.clientX, id: e.pointerId, dx: 0, t: e.timeStamp, vx: 0 };
                 setPaused(true);
               }}
               onPointerMove={(e) => {
                 const d = drag.current;
                 if (!d || d.id !== e.pointerId || reduce) return;
-                d.dx = e.clientX - d.x;
+                const dx = e.clientX - d.x;
+                // finger speed (px/ms), smoothed, so a quick flick counts as a swipe
+                const dt = Math.max(1, e.timeStamp - d.t);
+                d.vx = d.vx * 0.3 + ((dx - d.dx) / dt) * 0.7;
+                d.t = e.timeStamp;
+                d.dx = dx;
                 // the card follows the finger (rubber-banded), composing with the inline transform
                 const el = e.currentTarget;
                 el.dataset.dragging = 'true';
@@ -368,18 +375,20 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
                 drag.current = null;
                 const el = e.currentTarget;
                 delete el.dataset.dragging;
-                el.style.rotate = '';
                 if (e.pointerType !== 'mouse') setPaused(false);
-                if (!start || !interactive) {
+                const settle = () => {
                   el.style.translate = '';
-                  return;
-                }
+                  el.style.rotate = '';
+                };
+                if (!start || !interactive) return settle();
                 const dx = e.clientX - start.x;
-                if (dx < -50) go(front + 1, 1);
-                else if (dx > 50) {
-                  el.style.translate = '';
+                // far enough, or a quick flick (iOS-style): either way the card carries on from the finger
+                const flick = Math.abs(start.vx) > 0.35 && Math.abs(dx) > 18;
+                if (dx < -50 || (flick && start.vx < 0)) go(front + 1, 1);
+                else if (dx > 50 || (flick && start.vx > 0)) {
+                  settle();
                   go(front - 1, -1);
-                } else el.style.translate = '';
+                } else settle();
               }}
               onPointerCancel={(e) => {
                 drag.current = null;
