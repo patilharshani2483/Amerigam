@@ -914,3 +914,99 @@
   grid-template-columns: minmax(0, 360px);
   justify-content: center;
 }
+
+/* ═══ Mobile menu, final behaviour ═══
+   Side / floating: the profile launcher sits tucked half into the edge and dimmed, so it never takes
+   room from the page; a tap brings it out and the fan opens. Bottom: a plain full-width tab bar. */
+@media (max-width: 1023.98px) {
+  /* no reserved lane beside the page any more: the tucked launcher floats over the edge */
+  html[data-dock='left'] .shell__main,
+  html[data-dock='right'] .shell__main {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  html[data-dock='left'],
+  html[data-dock='right'] {
+    --page-x: 13px;
+  }
+
+  .tabbar[data-edge='left'],
+  .tabbar[data-edge='right'] {
+    transition: translate 380ms var(--ease-spring), opacity 280ms ease;
+  }
+  .tabbar[data-edge='left'][data-open='false'] {
+    left: 0;
+    translate: -46% -50%;
+    opacity: 0.5;
+  }
+  .tabbar[data-edge='right'][data-open='false'] {
+    right: 0;
+    translate: 46% -50%;
+    opacity: 0.5;
+  }
+  .tabbar[data-edge='left'][data-open='false']:hover,
+  .tabbar[data-edge='right'][data-open='false']:hover,
+  .tabbar[data-edge][data-open='false']:focus-within {
+    opacity: 0.85;
+  }
+  .tabbar.is-lifted {
+    opacity: 1 !important;
+  }
+  /* tucked: no cradle, waves or grip clutter; just the soft circle */
+  .tabbar[data-edge='left'][data-open='false'] .tabbar__cradle,
+  .tabbar[data-edge='right'][data-open='false'] .tabbar__cradle,
+  .tabbar[data-edge='left'][data-open='false'] .tabbar__grip,
+  .tabbar[data-edge='right'][data-open='false'] .tabbar__grip {
+    opacity: 0;
+  }
+  .tabbar__launcher .tabbar__avatar {
+    pointer-events: none;
+  }
+  .tabbar[data-open] .tabbar__launcher {
+    padding: 0;
+    overflow: visible;
+  }
+  .tabbar[data-open] .tabbar__launcher .avatar {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* bottom: full-width tab bar, flush with the screen edge */
+  html[data-dock='bottom'] {
+    --dock-h: calc(56px + var(--safe-b));
+  }
+  .tabbar[data-edge='bottom'] {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    translate: none;
+    width: 100%;
+    gap: 0;
+  }
+  .tabbar[data-edge='bottom'] .tabbar__grip {
+    display: none;
+  }
+  .tabbar[data-edge='bottom'] .tabbar__bar {
+    height: calc(56px + var(--safe-b));
+    padding: 0 6px var(--safe-b);
+    border-radius: 0;
+    border: 0;
+    border-top: 1px solid rgba(244, 241, 237, 0.08);
+    background: rgba(21, 23, 24, 0.92);
+    box-shadow: none;
+    justify-content: space-around;
+  }
+  .tabbar[data-edge='bottom'] .tabbar__item {
+    flex: 1;
+    height: 56px;
+    border-radius: 0;
+    background: none;
+    color: var(--c-text-soft);
+  }
+  .tabbar[data-edge='bottom'] .tabbar__item.is-active {
+    color: var(--c-white);
+  }
+  .tabbar[data-edge='bottom'] .tabbar__item.is-active .tabbar__avatar {
+    box-shadow: 0 0 0 2px var(--c-white);
+  }
+}

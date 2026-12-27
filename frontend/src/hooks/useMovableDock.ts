@@ -57,6 +57,7 @@ export function useMovableDock() {
     if (!el) return;
     const r = el.getBoundingClientRect();
     if (!r.width) return; // hidden (desktop)
+    if (place.edge === 'bottom') return; // the bottom bar is pinned to the screen edge, nothing to nudge
     const vh = window.innerHeight;
     const vw = window.innerWidth;
     let { x, y } = place;

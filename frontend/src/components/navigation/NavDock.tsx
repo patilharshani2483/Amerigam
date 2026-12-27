@@ -34,8 +34,10 @@ function useUnreadMail() {
 }
 
 /**
- * Mobile / tablet: a movable round fan menu. Only the Home circle shows; tap it and Explore, Ranking,
- * Competition and Profile fan out around it on a half circle, toward whichever side of the screen has room. Drag the grip (or long-press) to move it to either edge, the bottom, or anywhere (useMovableDock).
+ * Mobile / tablet, movable (drag the grip or long-press; useMovableDock):
+ * - on a side or floating: a round fan. Only your profile circle shows, tucked half into the edge and
+ *   dimmed; tap it and Home, Explore, Ranking and Competition fan out around it on a half circle.
+ * - at the bottom: a regular full-width app tab bar with all five, like Instagram.
  * Desktop: left navigation rail.
  */
 export function NavDock({ onCreate }: Props) {
@@ -82,7 +84,8 @@ export function NavDock({ onCreate }: Props) {
     };
   }, [open, dock.ref]);
   const close = () => setOpen(false);
-  const onHome = (e: MouseEvent) => {
+  const bottom = edge === 'bottom';
+  const onLauncher = (e: MouseEvent) => {
     if (!open) {
       e.preventDefault(); // first tap only opens the menu
       setOpen(true);
@@ -99,7 +102,7 @@ export function NavDock({ onCreate }: Props) {
         ref={dock.ref}
         className="tabbar"
         data-edge={edge}
-        data-open={String(open)}
+        data-open={bottom ? undefined : String(open)}
         style={{ ...dock.style, '--fan-base': `${fanBase}deg` } as CSSProperties}
         {...dock.handlers}
       >
@@ -111,45 +114,53 @@ export function NavDock({ onCreate }: Props) {
         <span className="tabbar__cradle" aria-hidden="true" />
         <span className="tabbar__grip" role="presentation" title="Drag to move the menu" />
         <nav className="tabbar__bar" aria-label="Primary">
-          {TABS.map((t, i) => (
-            <NavLink
-              key={t.to}
-              to={t.to}
-              end={'end' in t ? t.end : undefined}
-              className={({ isActive }) => cx('tabbar__item', isActive && 'is-active')}
-              aria-label={i === 0 ? (open ? 'Home' : 'Open menu') : t.label}
-              aria-expanded={i === 0 ? open : undefined}
-              {...(i === 0 ? {} : hidden(open))}
-              onClick={i === 0 ? onHome : close}
-              style={i === 0 ? undefined : arc(i - 1)}
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon name={isActive ? `${t.icon}-fill` : t.icon} size={25} stroke={1.7} />
-                  {i === 0 ? (
-                    <span className="tabbar__fx" aria-hidden="true">
-                      <span className="tabbar__sonar" />
-                      <span className="tabbar__sonar" />
-                      <span className="tabbar__orbit" />
-                    </span>
-                  ) : (
-                    <span className="tabbar__label">{t.label}</span>
-                  )}
-                </>
-              )}
-            </NavLink>
-          ))}
-          <NavLink
-            to={profileTo}
-            className={cx('tabbar__item', onProfile && 'is-active')}
-            aria-label="Profile"
-            {...hidden(open)}
-            onClick={close}
-            style={arc(TABS.length - 1)}
-          >
-            <Avatar src={user?.avatarUrl} name={user?.displayName ?? 'Profile'} size={28} className="tabbar__avatar" glow />
-            <span className="tabbar__label">Profile</span>
-          </NavLink>
+          {bottom ? (
+            // bottom: a plain app tab bar (Home · Explore · Ranking · Competition · Profile), always visible
+            <>
+              {TABS.map((t) => (
+                <NavLink key={t.to} to={t.to} end={'end' in t ? t.end : undefined} className={({ isActive }) => cx('tabbar__item', isActive && 'is-active')} aria-label={t.label}>
+                  {({ isActive }) => <Icon name={isActive ? `${t.icon}-fill` : t.icon} size={25} stroke={1.7} />}
+                </NavLink>
+              ))}
+              <NavLink to={profileTo} className={cx('tabbar__item', onProfile && 'is-active')} aria-label="Profile">
+                <Avatar src={user?.avatarUrl} name={user?.displayName ?? 'Profile'} size={28} className="tabbar__avatar" glow={onProfile} />
+              </NavLink>
+            </>
+          ) : (
+            // side / floating: your profile is the round launcher; Home, Explore, Ranking and
+            // Competition fan out around it (no captions)
+            <>
+              <NavLink
+                to={profileTo}
+                className={cx('tabbar__item tabbar__launcher', onProfile && 'is-active')}
+                aria-label={open ? 'Profile' : 'Open menu'}
+                aria-expanded={open}
+                onClick={onLauncher}
+              >
+                <Avatar src={user?.avatarUrl} name={user?.displayName ?? 'Profile'} size={30} className="tabbar__avatar" glow />
+                <span className="tabbar__fx" aria-hidden="true">
+                  <span className="tabbar__sonar" />
+                  <span className="tabbar__sonar" />
+                  <span className="tabbar__orbit" />
+                </span>
+              </NavLink>
+              {TABS.map((t, i) => (
+                <NavLink
+                  key={t.to}
+                  to={t.to}
+                  end={'end' in t ? t.end : undefined}
+                  className={({ isActive }) => cx('tabbar__item', isActive && 'is-active')}
+                  aria-label={t.label}
+                  title={t.label}
+                  {...hidden(open)}
+                  onClick={close}
+                  style={arc(i)}
+                >
+                  {({ isActive }) => <Icon name={isActive ? `${t.icon}-fill` : t.icon} size={25} stroke={1.7} />}
+                </NavLink>
+              ))}
+            </>
+          )}
         </nav>
       </div>
 
