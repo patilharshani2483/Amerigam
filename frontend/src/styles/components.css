@@ -4573,3 +4573,19 @@ a:focus-visible > .avatar,
     font-size: 24px;
   }
 }
+
+/* ═══ Amerigam top bar on every page (scrolls away with the page) ═══ */
+.brand-bar {
+  position: relative;
+  z-index: 2;
+  max-width: var(--content-w);
+  margin-inline: auto;
+}
+.brand-bar .home-head__bar {
+  padding-bottom: 4px;
+}
+/* the page's own sticky title sits right under it */
+.brand-bar + * .page-header,
+.brand-bar + * .mail__bar {
+  margin-top: 0;
+}

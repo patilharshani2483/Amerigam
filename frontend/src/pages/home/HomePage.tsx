@@ -94,7 +94,7 @@ export default function HomePage() {
     if (!el) return;
     const io = new IntersectionObserver((entries) => {
       if (entries[0].isIntersecting && feed.hasNextPage && !feed.isFetchingNextPage) void feed.fetchNextPage();
-    }, { rootMargin: '600px' });
+    }, { rootMargin: '1400px' }); // fetch the next page well before the end, so scrolling never waits
     io.observe(el);
     return () => io.disconnect();
   }, [feed]);
@@ -168,13 +168,22 @@ export default function HomePage() {
         {feed.isError && <ErrorState error={feed.error} onRetry={() => void feed.refetch()} />}
         {feed.isSuccess && posts.length === 0 && <EmptyState icon="home" title="Your feed is quiet">Follow people or create the first post with the + button.</EmptyState>}
         {posts.map((post, i) => (
-          <Reveal key={post.id} as="div" delay={i < 3 ? i * 0.06 : 0}>
+          <Reveal key={post.id} as="div" inView delay={i < 3 ? i * 0.06 : 0}>
             <PostCard post={post} />
             {i < posts.length - 1 && <Divider variant={i % 2 ? 6 : 5} className="feed__divider" />}
           </Reveal>
         ))}
         <div ref={sentinel} />
-        {feed.isFetchingNextPage && <div className="spinner" style={{ margin: '24px auto' }} />}
+        {feed.isFetchingNextPage && (
+          <div className="row gap-3 px feed__loading" style={{ alignItems: 'flex-start', paddingTop: 20 }} aria-label="Loading more posts">
+            <Skeleton h={58} w={58} r={999} />
+            <div className="grow stack gap-2">
+              <Skeleton h={18} w="50%" />
+              <Skeleton h={48} />
+              <Skeleton h={200} r={30} />
+            </div>
+          </div>
+        )}
         {feed.isSuccess && !feed.hasNextPage && posts.length > 0 && <p className="t-center t-xs t-faint" style={{ padding: 24 }}>You’re all caught up</p>}
       </div>
 
