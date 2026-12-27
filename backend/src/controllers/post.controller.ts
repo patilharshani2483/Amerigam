@@ -7,7 +7,7 @@ import { created, ok } from '../utils/response';
 import { cursorArgs, pageQuery, paginate } from '../utils/pagination';
 import { parse } from '../utils/validate';
 import { createCommentSchema, createPostSchema, reactSchema, shareSchema } from '../validators/content.validators';
-import { commentInclude, postInclude, serializeComment, serializePost } from '../services/serializers';
+import { commentInclude, postInclude, publicUserSelect, serializeComment, serializePost } from '../services/serializers';
 import { addPostComment, createPost, publishPostCounts, reactToPost, togglePostRespect } from '../services/social.service';
 import { createConversation } from '../services/mail.service';
 import { releaseCommentRespect } from '../services/respect.service';
@@ -27,6 +27,18 @@ export async function getOne(req: Request, res: Response) {
   const post = await prisma.post.findUnique({ where: { id: String(req.params.id) }, include: postInclude(req.user?.id) });
   if (!post) throw ApiError.notFound('Post');
   ok(res, serializePost(post, req.user?.id));
+}
+
+/** Who gave this post AP (Respect), newest first, with the total. */
+export async function listRespects(req: Request, res: Response) {
+  const postId = String(req.params.id);
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true } });
+  if (!post) throw ApiError.notFound('Post');
+  const [count, rows] = await Promise.all([
+    prisma.postRespect.count({ where: { postId } }),
+    prisma.postRespect.findMany({ where: { postId }, orderBy: { createdAt: 'desc' }, take: 50, select: { createdAt: true, user: { select: publicUserSelect } } }),
+  ]);
+  ok(res, { count, users: rows.map((r) => ({ ...r.user, givenAt: r.createdAt })) });
 }
 
 export async function create(req: Request, res: Response) {

@@ -14,6 +14,7 @@ import { UserName } from '../common/UserName';
 import { Sheet } from '../common/Sheet';
 import { ShareSheet } from './ShareSheet';
 import { ReactionPicker } from './ReactionPicker';
+import { ApSheet } from './ApSheet';
 import { RichText } from '../common/RichText';
 import { absoluteUrl, compact, cx, timeAgo } from '../../utils/format';
 
@@ -32,6 +33,7 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
   const [repost, setRepost] = useState({ on: post.viewer.reposted, n: post.counts.reposts });
   const [menu, setMenu] = useState(false);
   const [share, setShare] = useState(false);
+  const [apOpen, setApOpen] = useState(false);
   const [popKey, setPopKey] = useState(0);
   const isMine = user?.id === post.author.id;
 
@@ -107,14 +109,10 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
           <button
             className={cx('post__respect', respect.on && 'is-on')}
             aria-pressed={respect.on}
-            aria-label={`Respect (${respect.n})`}
-            disabled={isMine}
-            title={isMine ? 'You can’t give Respect to your own post' : 'Give Respect'}
-            onClick={() => {
-              if (!requireUser()) return;
-              setPopKey((k) => k + 1);
-              respectMut.mutate();
-            }}
+            aria-haspopup="dialog"
+            aria-label={`${respect.n} AP. Show details`}
+            title="AP on this post"
+            onClick={() => setApOpen(true)}
           >
             <Icon key={popKey} name={respect.on ? 'respect-fill' : 'respect'} size={18} className={popKey ? 'pop' : ''} />
             {respect.n > 0 && <span>{compact(respect.n)}</span>}
@@ -224,6 +222,19 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
         </div>
       </Sheet>
       <ShareSheet open={share} onClose={() => setShare(false)} post={post} />
+      <ApSheet
+        post={post}
+        open={apOpen}
+        onClose={() => setApOpen(false)}
+        respect={respect}
+        isMine={isMine}
+        pending={respectMut.isPending}
+        onToggle={() => {
+          if (!requireUser()) return;
+          setPopKey((k) => k + 1);
+          respectMut.mutate();
+        }}
+      />
     </article>
   );
 });

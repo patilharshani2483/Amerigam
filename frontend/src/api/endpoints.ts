@@ -53,6 +53,7 @@ export const postApi = {
     api.post<Post>('/posts', toFormData({ content: v.content, layout: v.layout, image: v.image ?? undefined, communityId: v.communityId, linkUrl: v.linkUrl })),
   remove: (id: string) => api.del(`/posts/${id}`),
   respect: (id: string) => api.post<{ respected: boolean; count: number }>(`/posts/${id}/respect`),
+  respects: (id: string) => api.get<{ count: number; users: (PublicUser & { givenAt: string })[] }>(`/posts/${id}/respects`),
   react: (id: string, type: ReactionType | null) =>
     api.post<{ reaction: ReactionType | null; reactions: Record<string, number> }>(`/posts/${id}/react`, { type }),
   repost: (id: string) => api.post<{ reposted: boolean; count: number }>(`/posts/${id}/repost`),
