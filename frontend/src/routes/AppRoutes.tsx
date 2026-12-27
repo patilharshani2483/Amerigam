@@ -37,6 +37,19 @@ const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
  * Public: login, legal, feed, posts, boards, search, ranking, competitions, profiles.
  * Signed-in: create/interact, booking, participation, predictions, mailbox, notifications.
  */
+/**
+ * Every page's code is fetched quietly once the app is idle, so moving between pages never waits on
+ * a download (no spinner flash between tabs).
+ */
+function prefetchPages() {
+  const all = [import('../pages/auth/LoginPage'), import('../pages/auth/LegalPage'), import('../pages/home/HomePage'), import('../pages/home/PostPage'), import('../pages/home/PostBoardPage'), import('../pages/home/PostTopicPage'), import('../pages/home/NotificationsPage'), import('../pages/home/SavedPage'), import('../pages/communities/DiscussionPage'), import('../pages/communities/BoardPage'), import('../pages/search/SearchPage'), import('../pages/search/RankingPage'), import('../pages/competitions/CompetitionsPage'), import('../pages/competitions/CompetitionDetailPage'), import('../pages/competitions/BookTicketPage'), import('../pages/competitions/ParticipatePage'), import('../pages/competitions/BookingPreviewPage'), import('../pages/competitions/ParticipationPassPage'), import('../pages/competitions/TicketsPage'), import('../pages/competitions/TicketVerifyPage'), import('../pages/competitions/PredictPage'), import('../pages/mailbox/MailboxPage'), import('../pages/mailbox/MailPage'), import('../pages/profile/ProfilePage'), import('../pages/admin/AdminPage'), import('../pages/NotFoundPage')];
+  void Promise.allSettled(all);
+}
+if (typeof window !== 'undefined') {
+  const idle = (cb: () => void) => (typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(cb, { timeout: 4000 }) : setTimeout(cb, 2500));
+  window.addEventListener('load', () => idle(prefetchPages), { once: true });
+}
+
 export function AppRoutes() {
   return (
     <Suspense fallback={<Loader />}>
