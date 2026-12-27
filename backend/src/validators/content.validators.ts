@@ -21,6 +21,17 @@ export const createPostSchema = z.object({
 export const createCommentSchema = z.object({
   content: z.string().trim().min(1, 'Write a comment').max(1000),
   parentId: z.string().cuid().optional(),
+  /** a discussion on the post's board; empty / "general" = the post's General discussion */
+  topicId: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (!v || v === 'general' ? undefined : v)),
+});
+
+export const createTopicSchema = z.object({
+  title: z.string().trim().min(3, 'Give the discussion a title (at least 3 characters)').max(60),
+  description: z.string().trim().max(160).default(''),
 });
 
 export const createCommunitySchema = z.object({

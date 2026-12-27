@@ -1877,3 +1877,11 @@
 .profile__logout:hover {
   color: var(--c-accent);
 }
+
+/* ═══ A post's discussion board ═══ */
+.post-board__hint {
+  margin: 4px 2px 0;
+}
+.post-board__bar {
+  justify-content: flex-end;
+}

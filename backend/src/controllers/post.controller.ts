@@ -6,7 +6,7 @@ import { ApiError } from '../utils/ApiError';
 import { created, ok } from '../utils/response';
 import { cursorArgs, pageQuery, paginate } from '../utils/pagination';
 import { parse } from '../utils/validate';
-import { createCommentSchema, createPostSchema, reactSchema, shareSchema } from '../validators/content.validators';
+import { createCommentSchema, createPostSchema, createTopicSchema, reactSchema, shareSchema } from '../validators/content.validators';
 import { commentInclude, postInclude, publicUserSelect, serializeComment, serializePost } from '../services/serializers';
 import { addPostComment, createPost, publishPostCounts, reactToPost, togglePostRespect } from '../services/social.service';
 import { createConversation } from '../services/mail.service';
@@ -100,8 +100,10 @@ export const toggleSave = (req: Request, res: Response) => toggleJoin('savedPost
 export async function listComments(req: Request, res: Response) {
   const postId = String(req.params.id);
   const { cursor, limit } = parse(pageQuery, req.query);
+  // ?topic=<id> → that discussion; no topic (or "general") → the post's General discussion
+  const t = typeof req.query.topic === 'string' && req.query.topic !== 'general' ? req.query.topic : null;
   const rows = await prisma.comment.findMany({
-    where: { postId },
+    where: { postId, topicId: t },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     include: commentInclude(req.user?.id),
     ...cursorArgs(cursor, limit),
@@ -141,4 +143,73 @@ export async function share(req: Request, res: Response) {
     ],
   });
   ok(res, { conversationId: conversation.id });
+}
+
+/* ── A post's discussion board: General (comments without a topic) + the discussions people start ── */
+
+type TopicRow = { id: string; title: string; description: string; createdAt: Date; author: unknown };
+
+async function topicStats(postId: string) {
+  // comments and distinct people per discussion (null = General)
+  const rows = await prisma.comment.groupBy({ by: ['topicId', 'authorId'], where: { postId }, _count: { _all: true } });
+  const stats = new Map<string | null, { comments: number; people: Set<string> }>();
+  for (const r of rows) {
+    const s = stats.get(r.topicId) ?? { comments: 0, people: new Set<string>() };
+    s.comments += r._count._all;
+    s.people.add(r.authorId);
+    stats.set(r.topicId, s);
+  }
+  return stats;
+}
+
+function serializeTopic(t: TopicRow, s?: { comments: number; people: Set<string> }, authorId?: string) {
+  const people = new Set(s?.people ?? []);
+  if (authorId) people.add(authorId);
+  return { id: t.id, title: t.title, description: t.description, createdAt: t.createdAt, author: t.author, commentCount: s?.comments ?? 0, memberCount: people.size };
+}
+
+async function boardFor(postId: string) {
+  const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, createdAt: true, author: { select: publicUserSelect } } });
+  if (!post) throw ApiError.notFound('Post');
+  return post;
+}
+
+function general(post: { createdAt: Date; author: unknown }, s?: { comments: number; people: Set<string> }) {
+  return serializeTopic({ id: 'general', title: 'General', description: 'Everything about this post', createdAt: post.createdAt, author: post.author }, s);
+}
+
+export async function listTopics(req: Request, res: Response) {
+  const postId = String(req.params.id);
+  const post = await boardFor(postId);
+  const [topics, stats] = await Promise.all([
+    prisma.postTopic.findMany({ where: { postId }, orderBy: { createdAt: 'asc' }, include: { author: { select: publicUserSelect } } }),
+    topicStats(postId),
+  ]);
+  const items = topics.map((t) => serializeTopic(t, stats.get(t.id), t.authorId));
+  // busiest discussions first; General always leads
+  items.sort((a, b) => b.commentCount - a.commentCount || +a.createdAt - +b.createdAt);
+  ok(res, [general(post, stats.get(null)), ...items]);
+}
+
+export async function getTopic(req: Request, res: Response) {
+  const postId = String(req.params.id);
+  const topicId = String(req.params.topicId);
+  const post = await boardFor(postId);
+  const stats = await topicStats(postId);
+  if (topicId === 'general') return ok(res, general(post, stats.get(null)));
+  const t = await prisma.postTopic.findUnique({ where: { id: topicId }, include: { author: { select: publicUserSelect } } });
+  if (!t || t.postId !== postId) throw ApiError.notFound('Discussion');
+  ok(res, serializeTopic(t, stats.get(t.id), t.authorId));
+}
+
+export async function createTopic(req: Request, res: Response) {
+  const user = me(req);
+  const postId = String(req.params.id);
+  await boardFor(postId);
+  const input = parse(createTopicSchema, req.body);
+  const t = await prisma.postTopic.create({
+    data: { postId, authorId: user.id, title: input.title, description: input.description },
+    include: { author: { select: publicUserSelect } },
+  });
+  created(res, serializeTopic(t, undefined, user.id));
 }

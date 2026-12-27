@@ -9,6 +9,8 @@ const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
 const LegalPage = lazy(() => import('../pages/auth/LegalPage'));
 const HomePage = lazy(() => import('../pages/home/HomePage'));
 const PostPage = lazy(() => import('../pages/home/PostPage'));
+const PostBoardPage = lazy(() => import('../pages/home/PostBoardPage'));
+const PostTopicPage = lazy(() => import('../pages/home/PostTopicPage'));
 const NotificationsPage = lazy(() => import('../pages/home/NotificationsPage'));
 const SavedPage = lazy(() => import('../pages/home/SavedPage'));
 const DiscussionPage = lazy(() => import('../pages/communities/DiscussionPage'));
@@ -47,6 +49,8 @@ export function AppRoutes() {
           <Route element={<AppShell />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/post/:id" element={<PostPage />} />
+            <Route path="/post/:id/discussion" element={<PostBoardPage />} />
+            <Route path="/post/:id/discussion/:topicId" element={<PostTopicPage />} />
             <Route path="/discussion" element={<DiscussionPage />} />
             <Route path="/discussion/:slug" element={<BoardPage />} />
             <Route path="/search" element={<SearchPage />} />

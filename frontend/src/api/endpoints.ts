@@ -1,5 +1,6 @@
 import { api, http, toFormData } from './client';
 import type {
+  PostTopic,
   ReactionType,
   Achievement,
   Booking,
@@ -59,9 +60,16 @@ export const postApi = {
   repost: (id: string) => api.post<{ reposted: boolean; count: number }>(`/posts/${id}/repost`),
   save: (id: string) => api.post<{ saved: boolean; count: number }>(`/posts/${id}/save`),
   share: (id: string, to: string, note = '') => api.post<{ conversationId: string }>(`/posts/${id}/share`, { to, note }),
-  comments: (id: string, cursor?: string) => paged<Comment>(`/posts/${id}/comments`, { cursor, limit: 50 }),
-  comment: (id: string, v: { content: string; parentId?: string; image?: File | null }) =>
-    api.post<Comment>(`/posts/${id}/comments`, toFormData({ content: v.content, parentId: v.parentId, image: v.image ?? undefined })),
+  comments: (id: string, cursor?: string, topic?: string) => paged<Comment>(`/posts/${id}/comments`, { cursor, limit: 50, topic }),
+  comment: (id: string, v: { content: string; parentId?: string; image?: File | null; topicId?: string }) =>
+    api.post<Comment>(
+      `/posts/${id}/comments`,
+      toFormData({ content: v.content, parentId: v.parentId, image: v.image ?? undefined, topicId: v.topicId }),
+    ),
+  /** the post's discussion board: General first, then the discussions people started */
+  topics: (id: string) => api.get<PostTopic[]>(`/posts/${id}/topics`),
+  topic: (id: string, topicId: string) => api.get<PostTopic>(`/posts/${id}/topics/${topicId}`),
+  createTopic: (id: string, v: { title: string; description: string }) => api.post<PostTopic>(`/posts/${id}/topics`, v),
 };
 
 export const commentApi = {

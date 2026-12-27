@@ -188,7 +188,7 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
 
         <footer className="post__actions">
           <ReactionPicker post={post} requireUser={requireUser} />
-          <Link to={`/post/${post.id}`} className="icon-btn icon-btn--sm post__count" aria-label={`${post.counts.comments} comments`}>
+          <Link to={`/post/${post.id}/discussion`} className="icon-btn icon-btn--sm post__count" aria-label={`${post.counts.comments} comments. Open the discussion board`}>
             <Icon name="cards" size={20} />
             {post.counts.comments > 0 && <span>{compact(post.counts.comments)}</span>}
           </Link>

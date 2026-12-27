@@ -53,6 +53,17 @@ export interface Post {
 
 export type ReactionType = 'love' | 'inspiring' | 'educational' | 'fire' | 'applause' | 'funny';
 
+/** One discussion on a post's board; id "general" is the post's own comments. */
+export interface PostTopic {
+  id: string;
+  title: string;
+  description: string;
+  createdAt: string;
+  author: PublicUser;
+  commentCount: number;
+  memberCount: number;
+}
+
 export interface Comment {
   id: string;
   content: string;

@@ -36,6 +36,7 @@ model User {
   updatedAt       DateTime  @updatedAt
 
   posts                Post[]
+  postTopics           PostTopic[]
   comments             Comment[]
   postRespects         PostRespect[]
   postReactions        PostReaction[]
@@ -109,11 +110,12 @@ model Post {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
-  comments Comment[]
+  comments  Comment[]
+  topics    PostTopic[]
   respects  PostRespect[]
   reactions PostReaction[]
   reposts   Repost[]
-  saves    SavedPost[]
+  saves     SavedPost[]
 
   @@index([createdAt])
   @@index([authorId, createdAt])
@@ -127,6 +129,8 @@ model Comment {
   post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
   communityId String?
   community   Community?       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  topicId     String?
+  topic       PostTopic?       @relation(fields: [topicId], references: [id], onDelete: Cascade)
   parentId    String?
   parent      Comment?         @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
   replies     Comment[]        @relation("Replies")
@@ -137,6 +141,25 @@ model Comment {
 
   @@index([postId, createdAt])
   @@index([communityId, createdAt])
+  @@index([topicId, createdAt])
+}
+
+/**
+ * A post's discussion board holds several discussions (topics), each with its own comments.
+ * Comments on the post without a topic form its "General" discussion.
+ */
+model PostTopic {
+  id          String    @id @default(cuid())
+  postId      String
+  post        Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title       String
+  description String    @default("")
+  createdAt   DateTime  @default(now())
+  comments    Comment[]
+
+  @@index([postId, createdAt])
 }
 
 model PostRespect {

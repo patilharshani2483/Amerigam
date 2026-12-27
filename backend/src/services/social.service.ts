@@ -68,24 +68,35 @@ export async function togglePostRespect(actor: Actor, postId: string, want?: boo
   return { respected: !existing, count };
 }
 
-export async function addPostComment(actor: Actor, postId: string, input: { content: string; parentId?: string }, imageUrl: string | null) {
+export async function addPostComment(
+  actor: Actor,
+  postId: string,
+  input: { content: string; parentId?: string; topicId?: string },
+  imageUrl: string | null,
+) {
   const post = await prisma.post.findUnique({ where: { id: postId }, select: { id: true, authorId: true } });
   if (!post) throw ApiError.notFound('Post');
+  const topic = input.topicId ? await prisma.postTopic.findUnique({ where: { id: input.topicId } }) : null;
+  if (input.topicId && topic?.postId !== postId) throw ApiError.notFound('Discussion');
+  const topicId = topic?.id ?? null;
   const parent = input.parentId ? await prisma.comment.findUnique({ where: { id: input.parentId } }) : null;
-  if (input.parentId && parent?.postId !== postId) throw ApiError.badRequest('Reply target is not on this post');
+  if (input.parentId && (parent?.postId !== postId || (parent?.topicId ?? null) !== topicId)) {
+    throw ApiError.badRequest('Reply target is not in this discussion');
+  }
   const comment = await prisma.comment.create({
-    data: { content: input.content, parentId: input.parentId, postId, authorId: actor.id, imageUrl },
+    data: { content: input.content, parentId: input.parentId, postId, topicId, authorId: actor.id, imageUrl },
     include: commentInclude(actor.id),
   });
+  const link = topic ? `/post/${postId}/discussion/${topic.id}` : `/post/${postId}`;
   await notify(parent?.authorId ?? post.authorId, {
     type: parent ? NOTIFICATION_TYPES.REPLY : NOTIFICATION_TYPES.COMMENT,
-    message: `@${actor.username} ${parent ? 'replied to your comment' : 'commented on your post'}`,
-    link: `/post/${postId}`,
+    message: `@${actor.username} ${parent ? 'replied to your comment' : topic ? `commented in “${topic.title}” on your post` : 'commented on your post'}`,
+    link,
     actorId: actor.id,
   });
-  await notifyMentions(input.content, actor, `/post/${postId}`, 'in a comment');
+  await notifyMentions(input.content, actor, link, 'in a comment');
   await award(actor.id, 'voice');
-  broadcast('comment:new', { postId, commentId: comment.id, authorId: actor.id });
+  broadcast('comment:new', { postId, topicId, commentId: comment.id, authorId: actor.id });
   await publishPostCounts(postId);
   return serializeComment(comment);
 }
