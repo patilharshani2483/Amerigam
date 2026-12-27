@@ -1079,3 +1079,53 @@
     opacity: 0.95;
   }
 }
+
+/* ═══ Large title → glass header (Apple Music style) ═══
+   At the top the screen title sits large on the page; as you scroll it eases a little smaller and the
+   header turns into frosted glass (the page's own #151718, blurred) with a hairline, so content glides
+   under it instead of disappearing behind a solid band. Driven by the scroll position on the compositor
+   (scroll timeline, no JS); browsers without scroll timelines keep the solid header as before. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .page-header {
+      background: transparent;
+      isolation: isolate;
+    }
+    .page-header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: rgba(21, 23, 24, 0.74);
+      -webkit-backdrop-filter: blur(22px) saturate(1.5);
+      backdrop-filter: blur(22px) saturate(1.5);
+      box-shadow: inset 0 -1px 0 rgba(244, 241, 237, 0.07);
+      pointer-events: none;
+      animation: hdr-glass linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 64px;
+    }
+    .page-header::after {
+      animation: hdr-fade linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 64px;
+    }
+    .page-header__title {
+      animation: hdr-title linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 96px;
+    }
+  }
+}
+@keyframes hdr-glass {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hdr-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes hdr-title {
+  from { scale: 1; translate: 0 0; }
+  to { scale: 0.86; translate: 0 -2px; }
+}
