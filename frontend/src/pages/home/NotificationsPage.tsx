@@ -12,7 +12,7 @@ import { cx, timeAgo } from '../../utils/format';
 const ICON: Record<string, string> = { RESPECT: 'respect', COMMENT: 'cards', REPLY: 'reply', FOLLOW: 'user-plus', MAIL: 'mail', INVITE: 'planet', ACHIEVEMENT: 'medal', BOOKING: 'ticket', PARTICIPATION: 'trophy', PREDICTION: 'star' };
 
 /** how many of the newest notifications show before "View all" */
-const LATEST = 5;
+const LATEST = 3;
 
 export default function NotificationsPage() {
   const [showAll, setShowAll] = useState(false);
