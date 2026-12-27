@@ -92,7 +92,7 @@ export const communityApi = {
 
 export const userApi = {
   profile: (u: string) => api.get<Profile>(`/users/${u}`),
-  update: (v: { displayName?: string; bio?: string; about?: string; gender?: 'female' | 'male' | 'unspecified'; resetAvatar?: boolean; avatar?: File | null; hero?: File | null }) =>
+  update: (v: { displayName?: string; bio?: string; about?: string; gender?: 'female' | 'male' | 'unspecified'; resetAvatar?: boolean; defaultAvatar?: string; avatar?: File | null; hero?: File | null }) =>
     api.patch<{ user: SessionUser }>('/users/me', toFormData({ ...v, avatar: v.avatar ?? undefined, hero: v.hero ?? undefined })),
   follow: (u: string) => api.post<{ following: boolean; followers: number }>(`/users/${u}/follow`),
   posts: (u: string, cursor?: string) => paged<Post>(`/users/${u}/posts`, { cursor }),

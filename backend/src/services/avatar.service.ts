@@ -12,6 +12,7 @@ export const GENDERS = ['female', 'male'] as const;
 export type Gender = (typeof GENDERS)[number];
 
 const DIR = '/assets/images/avatars/default';
+export const DEFAULT_AVATAR_DIR = DIR;
 export const DEFAULT_AVATARS: Record<Gender, string[]> = {
   female: [`${DIR}/female-1.svg`, `${DIR}/female-2.svg`, `${DIR}/female-3.svg`],
   male: [`${DIR}/male-1.svg`, `${DIR}/male-2.svg`, `${DIR}/male-3.svg`],

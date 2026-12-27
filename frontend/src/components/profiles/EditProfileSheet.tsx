@@ -32,7 +32,7 @@ export function EditProfileSheet({ open, onClose, profile }: { open: boolean; on
     onSuccess: ({ user }) => {
       setUser(user);
       toast.show('Profile updated', 'success');
-      void qc.invalidateQueries({ queryKey: ['profile', profile.username] });
+      void qc.invalidateQueries(); // the new name / picture must show on posts and comments already loaded too
       onClose();
     },
     onError: (e) => setErr(e instanceof ApiError ? e : null),

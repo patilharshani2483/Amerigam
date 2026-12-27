@@ -52,6 +52,8 @@ export const updateProfileSchema = z.object({
   gender: z.enum(['female', 'male', 'unspecified']).optional(),
   /** drop the uploaded photo and go back to the default avatar */
   resetAvatar: bool.optional(),
+  /** one of the ready-made avatars, picked by the person in "Choose your avatar" */
+  defaultAvatar: z.enum(['female-1', 'female-2', 'female-3', 'male-1', 'male-2', 'male-3']).optional(),
 });
 
 export const memorySchema = z.object({

@@ -4432,35 +4432,92 @@ a:focus-visible > .avatar,
 /* ═══ One-time avatar prompt (older accounts) ═══ */
 .avatar-prompt {
   display: grid;
-  gap: 18px;
+  gap: 16px;
   justify-items: center;
   text-align: center;
   padding-bottom: 6px;
 }
-.avatar-prompt__opts {
-  display: flex;
-  gap: 18px;
-  justify-content: center;
-}
-.avatar-prompt__opt {
+.avatar-prompt__stage {
   display: grid;
   justify-items: center;
   gap: 10px;
-  padding: 16px 18px 14px;
-  border-radius: 24px;
-  background: var(--c-surface);
-  border: 1px solid rgba(244, 241, 237, 0.12);
+}
+.avatar-prompt__preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(201, 49, 59, 0.28), transparent 72%);
+}
+.avatar-prompt__preview::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 2px solid var(--c-accent);
+  box-shadow: 0 0 26px rgba(201, 49, 59, 0.45);
+}
+.avatar-prompt__hint {
+  max-width: 300px;
+  min-height: 2.6em;
+}
+.avatar-prompt__row {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.avatar-prompt__label {
+  justify-self: start;
+  font-size: var(--fs-sm);
   font-weight: 600;
-  transition: transform var(--dur-2) var(--ease-spring), border-color var(--dur-2), background-color var(--dur-2);
+  color: var(--c-text-soft);
+}
+.avatar-prompt__opts {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+.avatar-prompt__opt {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 10px 0;
+  border-radius: 22px;
+  background: var(--c-surface);
+  border: 1.5px solid rgba(244, 241, 237, 0.1);
+  transition: transform var(--dur-2) var(--ease-spring), border-color var(--dur-2), background-color var(--dur-2), box-shadow var(--dur-2);
 }
 .avatar-prompt__opt:hover,
 .avatar-prompt__opt:focus-visible {
   transform: translateY(-3px);
+  border-color: rgba(201, 49, 59, 0.6);
+}
+.avatar-prompt__opt.is-on {
   border-color: var(--c-accent);
   background: var(--c-accent-soft);
+  box-shadow: 0 10px 26px -10px rgba(201, 49, 59, 0.7);
 }
 .avatar-prompt__opt:disabled {
   opacity: 0.6;
+}
+.avatar-prompt__check {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  color: var(--c-white);
+  box-shadow: 0 0 0 2px var(--c-bg);
+}
+.avatar-prompt__save {
+  margin-top: 4px;
 }
 
 /* ═══ Post reactions (WhatsApp-style emoji bar) ═══ */

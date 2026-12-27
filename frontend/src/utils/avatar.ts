@@ -1,6 +1,6 @@
 /** Mirrors backend/src/services/avatar.service.ts so the edit sheet can preview the default avatar. */
 const DIR = '/assets/images/avatars/default';
-const DEFAULTS = {
+export const DEFAULTS = {
   female: [`${DIR}/female-1.svg`, `${DIR}/female-2.svg`, `${DIR}/female-3.svg`],
   male: [`${DIR}/male-1.svg`, `${DIR}/male-2.svg`, `${DIR}/male-3.svg`],
 } as const;
