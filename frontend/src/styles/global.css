@@ -466,12 +466,12 @@ ul {
 .verified--org {
   color: var(--c-accent);
 }
-/* next to a name: raised and touching the last letter, as in the mockups */
+/* next to a name: touching the last letter, sitting just above the middle of the name line */
 .username__name .verified,
 .verified--name {
-  align-self: flex-start;
+  align-self: center;
   position: relative;
-  top: -0.34em;
+  top: -0.12em;
   margin-left: -8px; /* cancels the row gap and the icon padding: the badge tucks onto the last letter */
 }
 
