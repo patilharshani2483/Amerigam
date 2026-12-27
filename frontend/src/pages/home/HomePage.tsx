@@ -26,7 +26,7 @@ import { TrendingRow } from '../../components/competitions/TrendingRow';
 
 /** Screens: Home Page with Headline (1–3) and Home Page with Post. */
 export default function HomePage() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -124,19 +124,6 @@ export default function HomePage() {
           <span className="wordmark display">amerigam</span>
           <div className="home-head__actions">
             <NotificationBell />
-            {user && (
-              <button
-                className="icon-btn"
-                aria-label="Log out"
-                title="Log out"
-                onClick={async () => {
-                  await logout();
-                  navigate('/login', { replace: true });
-                }}
-              >
-                <Icon name="logout" size={24} />
-              </button>
-            )}
           </div>
         </div>
         <div className="home-head__ticker">{hasHeadlines && <HeadlineTicker headlines={headlines.data!} visible={tickerOn} onOpen={setOpen} />}</div>

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { mailApi } from '../../api/endpoints';
 import { useAuth } from '../../context/AuthContext';
@@ -39,8 +39,7 @@ function useUnreadMail() {
  * Desktop: left navigation rail.
  */
 export function NavDock({ onCreate }: Props) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const unread = useUnreadMail();
   const { pathname } = useLocation();
   const profileTo = user ? `/u/${user.username}` : '/login';
@@ -184,17 +183,6 @@ export function NavDock({ onCreate }: Props) {
               <Avatar src={user.avatarUrl} name={user.displayName} size={40} glow online />
               <span className="grow t-sm t-muted">{user.credits.toLocaleString()} CAP</span>
             </NavLink>
-            <button
-              className="icon-btn icon-btn--sm rail__logout"
-              aria-label="Log out"
-              title="Log out"
-              onClick={async () => {
-                await logout();
-                navigate('/login', { replace: true });
-              }}
-            >
-              <Icon name="logout" size={20} />
-            </button>
           </div>
         )}
       </nav>

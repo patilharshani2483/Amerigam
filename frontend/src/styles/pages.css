@@ -1864,3 +1864,16 @@
   transform: scale(1.35);
   transform-origin: 50% 35%;
 }
+
+/* own profile: log out sits beside the menu on the same line */
+.profile__head {
+  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+}
+.profile__logout {
+  color: var(--c-text-soft);
+}
+.profile__logout:hover {
+  color: var(--c-accent);
+}

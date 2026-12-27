@@ -73,6 +73,20 @@ export default function ProfilePage() {
     <div className="page profile">
       <header className="profile__head">
         <h1 className="display ellipsis">@{username}</h1>
+        {/* your own profile: log out straight from here (it is no longer on the home page or sidebar) */}
+        {p?.isMe && (
+          <button
+            className="icon-btn profile__logout"
+            aria-label="Log out"
+            title="Log out"
+            onClick={async () => {
+              await logout();
+              navigate('/login', { replace: true });
+            }}
+          >
+            <Icon name="logout" size={26} />
+          </button>
+        )}
         <button className="icon-btn" aria-label="Menu" onClick={() => setMenu(true)}>
           <Icon name="menu" size={28} stroke={1.5} />
         </button>
