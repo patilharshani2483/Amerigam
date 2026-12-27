@@ -4870,11 +4870,9 @@ a:focus-visible > .avatar,
 }
 
 /* ═══ Scroll performance, feed ═══ */
-/* posts far off screen are skipped for layout and paint until they come near (size is remembered) */
-.feed-item {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 640px;
-}
+/* (posts used content-visibility: auto here; it held their pictures back until the post was
+   almost on screen and let the page jump when a post's real height differed from the estimate, so
+   it is gone: every post lays out normally and its images preload ahead, see SmartImage) */
 /* the photo light: a plain overlay instead of a soft-light blend (a blend makes every photo its own
    expensive compositing group); same look, a little lower opacity */
 .fx-light {

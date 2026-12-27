@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cx } from '../../utils/format';
 
 interface Props {
@@ -25,6 +25,35 @@ export function webpOf(src: string | null | undefined): string | null {
  * WebP twin is missing, the original loads instead. Images already in the browser cache show instantly,
  * so scrolling never flashes placeholders.
  */
+/**
+ * One shared observer starts loading images well before they scroll into view (1200px ahead), so a
+ * fast scroll meets finished pictures instead of shimmering placeholders. (The browser's own lazy
+ * loading starts much later, and Edge defers it even more.)
+ */
+const AHEAD = '1200px 600px';
+const waiting = new Map<Element, () => void>();
+let io: IntersectionObserver | null = null;
+function whenNear(el: Element, cb: () => void) {
+  if (typeof IntersectionObserver === 'undefined') return cb();
+  io ??= new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        waiting.get(e.target)?.();
+        waiting.delete(e.target);
+        io!.unobserve(e.target);
+      }
+    },
+    { rootMargin: AHEAD },
+  );
+  waiting.set(el, cb);
+  io.observe(el);
+  return () => {
+    waiting.delete(el);
+    io?.unobserve(el);
+  };
+}
+
 export function SmartImage({ src, alt, className, style, eager, fit = 'cover', position }: Props) {
   const [state, setState] = useState<'loading' | 'loaded' | 'error'>(src ? 'loading' : 'error');
   const [tryWebp, setTryWebp] = useState(true);
@@ -33,12 +62,18 @@ export function SmartImage({ src, alt, className, style, eager, fit = 'cover', p
     setTryWebp(true);
   }, [src]);
   const webp = tryWebp ? webpOf(src) : null;
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(!!eager);
+  useEffect(() => {
+    if (near || !box.current) return;
+    return whenNear(box.current, () => setNear(true));
+  }, [near]);
 
-  const img = src && state !== 'error' && (
+  const img = src && near && state !== 'error' && (
     <img
       src={src}
       alt={alt}
-      loading={eager ? 'eager' : 'lazy'}
+      loading="eager"
       decoding="async"
       draggable={false}
       ref={(el) => {
@@ -51,7 +86,7 @@ export function SmartImage({ src, alt, className, style, eager, fit = 'cover', p
   );
 
   return (
-    <div className={cx('smart-img', className)} style={style} data-loaded={state === 'loaded'}>
+    <div ref={box} className={cx('smart-img', className)} style={style} data-loaded={state === 'loaded'}>
       {webp && img ? (
         <picture>
           <source srcSet={webp} type="image/webp" />
