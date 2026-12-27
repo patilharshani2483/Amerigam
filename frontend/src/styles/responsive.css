@@ -1071,11 +1071,11 @@
   }
   /* peek further out of the edge and stay clearly visible */
   html .tabbar[data-edge='left'][data-open='false'] {
-    translate: -12% -50%;
+    translate: -34% -50%;
     opacity: 0.95;
   }
   html .tabbar[data-edge='right'][data-open='false'] {
-    translate: 12% -50%;
+    translate: 34% -50%;
     opacity: 0.95;
   }
 }
