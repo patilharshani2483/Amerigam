@@ -883,15 +883,10 @@
 .page-header {
   background: var(--c-bg);
 }
+/* no fade strip under the header: it lay over whatever starts right below (filter chips, titles)
+   and darkened their top edge */
 .page-header::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 18px;
-  background: linear-gradient(var(--c-bg), rgba(21, 23, 24, 0));
-  pointer-events: none;
+  content: none;
 }
 
 
@@ -1105,11 +1100,6 @@
       animation-timeline: scroll(root);
       animation-range: 0 64px;
     }
-    .page-header::after {
-      animation: hdr-fade linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 64px;
-    }
     .page-header__title {
       animation: hdr-title linear both;
       animation-timeline: scroll(root);
@@ -1120,10 +1110,6 @@
 @keyframes hdr-glass {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-@keyframes hdr-fade {
-  from { opacity: 1; }
-  to { opacity: 0; }
 }
 @keyframes hdr-title {
   from { scale: 1; translate: 0 0; }

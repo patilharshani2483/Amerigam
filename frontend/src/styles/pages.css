@@ -551,7 +551,8 @@
 }
 .comp-result {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* two equal halves that may shrink: the button text must never push the card past the screen */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
   padding: 22px 16px;
   border-radius: 40px;
@@ -568,6 +569,20 @@
 }
 .comp-result__body .btn {
   width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.comp-result__body > a {
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  .comp-result {
+    gap: 12px;
+    padding: 18px 12px;
+    border-radius: 32px;
+  }
 }
 .comp-result__stats {
   display: flex;
