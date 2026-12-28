@@ -119,7 +119,6 @@ export const PostCard = memo(function PostCard({ post, detail = false }: { post:
             onClick={() => setApOpen((o) => !o)}
           >
             <Icon key={popKey} name={respect.on ? 'respect-fill' : 'respect'} size={18} className={popKey ? 'pop' : ''} />
-            {respect.n > 0 && <span>{compact(respect.n)}</span>}
           </button>
           <ApPop
             open={apOpen}

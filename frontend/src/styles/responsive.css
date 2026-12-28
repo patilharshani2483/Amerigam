@@ -401,8 +401,11 @@
    Regular and side-layout photos share the same frame: the post's full width, 4:3, same corners;
    any side text follows below the photo. */
 @media (max-width: 767.98px) {
+  /* as in the mockup (Home Page with Post): the photo sits in the text column, under the name,
+     lined up with the text and the action row */
+  .post__body > .post__media,
   .post__body > .post__side {
-    grid-column: 1 / -1;
+    grid-column: 2;
   }
   .post__side,
   .post__side.is-solo,
@@ -414,7 +417,10 @@
   .post__media--tall {
     border-radius: 24px;
   }
-  .post__media .smart-img,
+  .post__media .smart-img {
+    aspect-ratio: 16 / 9.4;
+    max-height: none;
+  }
   .post__media--tall .smart-img {
     aspect-ratio: 4 / 3;
     max-height: none;
@@ -1082,11 +1088,13 @@
    (scroll timeline, no JS); browsers without scroll timelines keep the solid header as before. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
-    .page-header {
+    .page-header,
+    .profile__head {
       background: transparent;
       isolation: isolate;
     }
-    .page-header::before {
+    .page-header::before,
+    .profile__head::before {
       content: '';
       position: absolute;
       inset: 0;
@@ -1100,7 +1108,8 @@
       animation-timeline: scroll(root);
       animation-range: 0 64px;
     }
-    .page-header__title {
+    .page-header__title,
+    .profile__head h1 {
       animation: hdr-title linear both;
       animation-timeline: scroll(root);
       animation-range: 0 96px;

@@ -2439,7 +2439,7 @@ video.viewer__media {
   max-width: 40px;
   min-width: 0;
   padding: 34px 0;
-  border-radius: 26px 0 0 26px;
+  border-radius: 26px;
   background: var(--c-accent);
   box-shadow: var(--sh-accent);
 }
