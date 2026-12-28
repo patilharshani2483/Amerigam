@@ -12,7 +12,6 @@ import { HeadlineViewer } from '../../components/headlines/HeadlineViewer';
 import { PostCard } from '../../components/feed/PostCard';
 import { NotificationBell } from '../../components/navigation/NotificationBell';
 import { useScrollDirection } from '../../hooks/useScrollDirection';
-import { useBlurredArt } from '../../utils/blurArt';
 import { LogoMark } from '../../components/common/Logo';
 import { EmptyState, ErrorState, Skeleton } from '../../components/common/States';
 import { Divider } from '../../components/common/Divider';
@@ -20,7 +19,6 @@ import { cx } from '../../utils/format';
 import { AnimatePresence, motion } from 'framer-motion';
 import { liveBus, type NewPostDetail } from '../../realtime/live';
 import { Icon } from '../../components/common/Icon';
-import { webpOf } from '../../components/common/SmartImage';
 import { TrendingRow } from '../../components/competitions/TrendingRow';
 
 /** Screens: Home Page with Headline (1–3) and Home Page with Post. */
@@ -33,9 +31,6 @@ export default function HomePage() {
   const [tickerOn, setTickerOn] = useState(false);
   const tickerRef = useRef(false);
   const feedRef = useRef<HTMLDivElement>(null);
-  // ambient backdrop: the page glows with the colours of the headline in front, fading as you scroll
-  const ambientRef = useRef<HTMLDivElement>(null);
-  const [frontArt, setFrontArt] = useState<Headline | null>(null);
   // Reading the feed: the logo row slides away while scrolling down, the headline strip stays.
   const dir = useScrollDirection();
 
@@ -67,12 +62,6 @@ export default function HomePage() {
       setTickerOn(on);
     }
     if (feedRef.current) feedRef.current.style.opacity = String(Math.min(1, 0.7 + p));
-    if (ambientRef.current) {
-      const o = Math.max(0, 1 - p * 1.3);
-      ambientRef.current.style.opacity = String(o);
-      // fully faded: stop painting the glow at all while reading the feed
-      ambientRef.current.style.visibility = o === 0 ? 'hidden' : 'visible';
-    }
   }, []);
 
   const hasHeadlines = (headlines.data?.length ?? 0) > 0;
@@ -108,11 +97,6 @@ export default function HomePage() {
 
   return (
     <div className="page home">
-      <div ref={ambientRef} className="home-ambient" aria-hidden>
-        <AnimatePresence initial={false}>
-          {frontArt && <AmbientLayer key={frontArt.id} src={webpOf(frontArt.imageUrl) ?? frontArt.imageUrl} />}
-        </AnimatePresence>
-      </div>
       <header className={cx('home-head', tickerOn && 'is-condensed', tickerOn && dir === 'down' && 'is-tucked')}>
         <div className="home-head__bar">
           <button className="home-head__logo" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to headlines">
@@ -131,7 +115,7 @@ export default function HomePage() {
           <Skeleton h={340} r={44} />
         </div>
       )}
-      {hasHeadlines && <HeadlineStage headlines={headlines.data!} onOpen={setOpen} onToggleSave={toggleSave} onProgress={onProgress} onFrontChange={setFrontArt} />}
+      {hasHeadlines && <HeadlineStage headlines={headlines.data!} onOpen={setOpen} onToggleSave={toggleSave} onProgress={onProgress} />}
 
       <div ref={feedRef} className="feed" style={{ opacity: hasHeadlines ? 0.7 : 1 }}>
         {feed.isLoading && (
@@ -190,22 +174,5 @@ export default function HomePage() {
 
       <HeadlineViewer headline={open} onClose={() => setOpen(null)} onToggleSave={toggleSave} />
     </div>
-  );
-}
-
-/** The page glow behind the headline deck: a pre-blurred copy of the front headline's art (no live filter). */
-function AmbientLayer({ src }: { src: string | null | undefined }) {
-  const art = useBlurredArt(src, 'saturate(1.6) brightness(0.75)');
-  const bg = art.url ?? (art.failed ? src : null);
-  if (!bg) return null;
-  return (
-    <motion.span
-      className={cx('home-ambient__layer', art.failed && 'home-ambient__layer--live')}
-      style={{ backgroundImage: `url("${bg}")` }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 1.1, ease: 'easeInOut' }}
-    />
   );
 }

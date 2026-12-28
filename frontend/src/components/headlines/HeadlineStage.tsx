@@ -87,21 +87,7 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
   const dimsRef = useRef<Dims | null>(null);
   const progressRef = useRef(0);
   const [front, setFront] = useState(0);
-  // sound: clips start muted (browsers only allow muted autoplay); the speaker button turns sound on
-  const [muted, setMuted] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    v.muted = muted;
-    if (!muted)
-      void v.play().catch(() => {
-        // the browser refused sound: stay muted and keep the clip running
-        v.muted = true;
-        setMuted(true);
-        void v.play().catch(() => {});
-      });
-  }, [muted, front]);
   useEffect(() => {
     const h = headlines[front];
     if (h) onFrontChange?.(h);
@@ -112,6 +98,8 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
   const interactiveRef = useRef(true);
   const lastProgress = useRef(-1);
   const drag = useRef<{ x: number; id: number; dx: number; t: number; vx: number } | null>(null);
+  // a tap on the front card opens it; a drag that moved the card does not
+  const moved = useRef(false);
   const [paused, setPaused] = useState(false);
   const canHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const [tabHidden, setTabHidden] = useState(false);
@@ -357,6 +345,7 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
               onPointerDown={(e) => {
                 if (!isFront || !interactive) return;
                 drag.current = { x: e.clientX, id: e.pointerId, dx: 0, t: e.timeStamp, vx: 0 };
+                moved.current = false;
                 setPaused(true);
               }}
               onPointerMove={(e) => {
@@ -368,6 +357,7 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
                 d.vx = d.vx * 0.3 + ((dx - d.dx) / dt) * 0.7;
                 d.t = e.timeStamp;
                 d.dx = dx;
+                if (Math.abs(dx) > 8) moved.current = true;
                 // the card follows the finger (rubber-banded), composing with the inline transform
                 const el = e.currentTarget;
                 el.dataset.dragging = 'true';
@@ -402,7 +392,11 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
                 el.style.rotate = '';
                 setPaused(false);
               }}
-              onClick={() => !interactive && onOpen(h)}
+              onClick={(e) => {
+                if (!interactive) return onOpen(h);
+                if (!isFront || moved.current || (e.target as HTMLElement).closest('button')) return;
+                onOpen(h);
+              }}
             >
               <SmartImage src={h.imageUrl} alt={h.title} eager={i < 2} className="stage-card__img" />
               {/* living hero: the front card plays its clip muted on loop over the poster */}
@@ -432,28 +426,6 @@ export function HeadlineStage({ headlines, onOpen, onToggleSave, onProgress, onF
               )}
               {isFront && (
                 <div className="stage-card__controls">
-                  <button className="stage-card__watch" onClick={() => onOpen(h)} tabIndex={interactive ? 0 : -1}>
-                    <span className="stage-card__play" aria-hidden>
-                      <Icon name="play" size={14} />
-                    </span>
-                    Watch Now
-                  </button>
-                  {h.mediaUrl && !reduce && (
-                    <button
-                      className={cx('stage-card__sound', !muted && 'is-on')}
-                      onClick={() => setMuted((m) => !m)}
-                      aria-label={muted ? 'Turn sound on' : 'Mute'}
-                      aria-pressed={!muted}
-                      tabIndex={interactive ? 0 : -1}
-                    >
-                      <Icon name={muted ? 'volume-off' : 'volume'} size={20} stroke={1.7} />
-                      <span className="stage-card__eq" aria-hidden>
-                        <i />
-                        <i />
-                        <i />
-                      </span>
-                    </button>
-                  )}
                   <button
                     className={cx('stage-card__save', h.saved && 'is-on')}
                     onClick={() => onToggleSave(h)}

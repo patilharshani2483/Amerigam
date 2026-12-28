@@ -353,12 +353,15 @@
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   opacity: 0;
+  visibility: hidden; /* closed: not painted at all (its full-screen blur cost frames while scrolling) */
   pointer-events: none;
-  transition: opacity 260ms ease;
+  transition: opacity 260ms ease, visibility 0s linear 260ms;
 }
 .tabbar-scrim.is-on {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition: opacity 260ms ease, visibility 0s;
 }
 /* the Home launcher: a slowly turning dashed red ring and a small arrow that says "opens" */
 .tabbar[data-open] .tabbar__item:first-child::before {
@@ -3131,6 +3134,7 @@ a.mail__sender:hover {
    A portrait poster with a thin ivory frame, a round bookmark top-right and a full-width dark
    "Watch Now" bar along the bottom; small dots under it, the active one a white pill. */
 .stage-card {
+  cursor: pointer;
   border: 2px solid var(--c-ivory);
   border-radius: 26px;
 }
@@ -3191,6 +3195,24 @@ a.mail__sender:hover {
 .stage-card__save:hover {
   transform: scale(1.06);
 }
+/* phones: the deck buttons sit on a playing video, where a live backdrop blur is redrawn every
+   video frame and made scrolling stutter. A slightly deeper tint gives the same look. */
+/* (class doubled to outrank the later .stage-card__sound rule; its red .is-on state still wins) */
+@media (hover: none) {
+  .stage-card__watch.stage-card__watch,
+  .stage-card__save.stage-card__save,
+  .stage-card__sound.stage-card__sound {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .stage-card__watch.stage-card__watch {
+    background: rgba(21, 23, 24, 0.74);
+  }
+  .stage-card__save.stage-card__save,
+  .stage-card__sound.stage-card__sound {
+    background: rgba(21, 23, 24, 0.64);
+  }
+}
 .stage-card__save:active {
   transform: scale(0.92);
 }
@@ -3240,8 +3262,9 @@ a.mail__sender:hover {
 .coverflow__stage {
   position: relative;
   height: calc(var(--cf-w) * 1.482 + 54px);
+  /* the cards are direct children, so the stage perspective alone gives the 3D arc;
+     a flat stage (no preserve-3d) keeps scrolling past it at 60fps */
   perspective: 1100px;
-  transform-style: preserve-3d;
   touch-action: pan-y;
   user-select: none;
 }
@@ -3254,7 +3277,7 @@ a.mail__sender:hover {
   border-radius: 22px;
   overflow: hidden;
   background: var(--c-surface);
-  box-shadow: 0 22px 40px rgba(0, 0, 0, 0.55);
+  /* no blurred drop shadow: re-rasterised on every 3D card it made scrolling the page stutter */
   transition:
     transform 700ms var(--ease-out),
     opacity 500ms,
@@ -3267,9 +3290,7 @@ a.mail__sender:hover {
   height: 100%;
 }
 .coverflow__card.is-active {
-  box-shadow:
-    0 26px 50px rgba(0, 0, 0, 0.6),
-    0 0 0 2px rgba(244, 241, 237, 0.85);
+  box-shadow: 0 0 0 2px rgba(244, 241, 237, 0.85);
 }
 /* a light sweep across the front cover */
 .coverflow__shine {
@@ -3811,7 +3832,7 @@ a.mail__sender:hover {
   position: absolute;
   left: 6%;
   right: 6%;
-  bottom: calc(2.8% + 12% + 12px);
+  bottom: 6%; /* no Watch Now bar below any more: the whole card opens the headline */
   z-index: 1;
   display: grid;
   gap: 4px;
