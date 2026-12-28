@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, Loader, Skeleton } from '../../components/commo
 import { ProfileCard } from '../../components/profiles/ProfileCard';
 import { PROFILE_TABS, StatsPill, TabRail, type ProfileTab } from '../../components/profiles/ProfileRails';
 import { ProfileStage } from '../../components/profiles/ProfileStage';
+import { useStatsMorph } from '../../components/profiles/useStatsMorph';
 import { EditProfileSheet } from '../../components/profiles/EditProfileSheet';
 import { ComposeSheet } from '../../components/messaging/ComposeSheet';
 import { Reveal } from '../../components/animations/Reveal';
@@ -69,6 +70,8 @@ export default function ProfilePage() {
   };
 
   const p = profile.data;
+  // the four hero stats fly into the red stats pill as you scroll
+  useStatsMorph(!!p && !params.get('tab'), `${p?.username ?? ''}|${tab}`);
   return (
     <div className="page profile">
       <header className="profile__head">

@@ -2525,6 +2525,28 @@ video.viewer__media {
   font-weight: 500;
   z-index: 2;
 }
+/* profile: copies of the hero stats travelling into the stats pill while you scroll */
+.stats-morph {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-header) - 2); /* under the profile card: the stats slip behind it into the pill */
+  pointer-events: none;
+  overflow: hidden;
+}
+.stats-morph .stats-morph__ghost {
+  position: absolute;
+  inset: auto;
+  left: 0;
+  top: 0;
+  margin: 0;
+  color: var(--c-white);
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+.profile__section > .pcard {
+  position: relative;
+  z-index: calc(var(--z-header) - 1);
+}
 .pstage__stat--tl {
   left: 13%;
   top: 41%;
