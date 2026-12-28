@@ -2497,6 +2497,17 @@ video.viewer__media {
   mask-image: radial-gradient(ellipse 50% 52% at 50% 50%, #000 70%, transparent 100%);
   filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5));
 }
+/* an ordinary photo (not a cut-out): a centred rounded card between the stats */
+.pstage__figure img.is-photo {
+  height: 74%;
+  width: 52%;
+  max-width: 260px;
+  object-fit: cover;
+  border-radius: 28px;
+  -webkit-mask-image: none;
+  mask-image: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
 .pstage__avatar {
   padding: 10px;
   border-radius: 50%;

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import type { Profile } from '../../types';
@@ -30,6 +30,10 @@ export function ProfileStage({ profile, onChooseAvatar }: { profile: Profile; on
     my.set((e.clientY - r.top) / r.height - 0.5);
   };
   const s = profile.stats;
+  // A cut-out figure (transparent PNG) stands free on the stage; an ordinary photo is
+  // shown as a centred rounded card instead of being squeezed into the figure mask.
+  const [photo, setPhoto] = useState(false);
+  const onHeroLoad = (e: React.SyntheticEvent<HTMLImageElement>) => setPhoto(!hasTransparentCorners(e.currentTarget));
 
   return (
     <section ref={ref} className="pstage" onPointerMove={onMove} onPointerLeave={() => { mx.set(0); my.set(0); }}>
@@ -39,7 +43,7 @@ export function ProfileStage({ profile, onChooseAvatar }: { profile: Profile; on
       </motion.div>
       <motion.div className="pstage__figure" style={{ x: figX, y: figY, rotateY: rotY }}>
         {profile.heroUrl ? (
-          <img src={profile.heroUrl} alt={profile.displayName} draggable={false} />
+          <img src={profile.heroUrl} alt={profile.displayName} draggable={false} className={photo ? 'is-photo' : undefined} onLoad={onHeroLoad} />
         ) : (
           <div className="pstage__avatar">
             <Avatar src={profile.avatarUrl} name={profile.displayName} size={190} glow online={profile.isMe} />
@@ -70,4 +74,30 @@ export function ProfileStage({ profile, onChooseAvatar }: { profile: Profile; on
       </div>
     </section>
   );
+}
+
+/** True for a cut-out figure: corners see-through, or painted in the page background (#151718). */
+function hasTransparentCorners(img: HTMLImageElement): boolean {
+  const src = img.currentSrc || img.src;
+  try {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h) return true;
+    const c = document.createElement('canvas');
+    c.width = 8;
+    c.height = 8;
+    const ctx = c.getContext('2d');
+    if (!ctx) return true;
+    ctx.drawImage(img, 0, 0, 8, 8);
+    const d = ctx.getImageData(0, 0, 8, 8).data;
+    const bg = [0x15, 0x17, 0x18];
+    const corner = (x: number, y: number) => {
+      const i = (y * 8 + x) * 4;
+      return d[i + 3] < 200 || bg.every((v, k) => Math.abs(d[i + k] - v) <= 12);
+    };
+    return [corner(0, 0), corner(7, 0), corner(0, 7), corner(7, 7)].every(Boolean);
+  } catch {
+    // cross-origin image we cannot read: only PNG/WebP can carry a cut-out
+    return /\.(png|webp)(\?|$)/i.test(src);
+  }
 }
