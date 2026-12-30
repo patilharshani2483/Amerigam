@@ -14,9 +14,9 @@ export const isDefaultAvatar = (url: string | null | undefined) => !url || url.s
  */
 const FIGURES: Record<'female' | 'male', string | null> = {
   male: '/assets/images/profile/hero-illustrated.jpg',
-  // women get a woman's figure, men a man's: there is no female figure in the supplied assets yet,
-  // so until one is added a woman's profile keeps her round avatar (never a man's figure)
-  female: null,
+  // women get a woman's figure, men a man's. The supplied assets have no female figure, so this
+  // one is a vector illustration drawn for the app in the same outfit; swap in an artist's file here.
+  female: '/assets/images/profile/hero-female.svg',
 };
 export function defaultFigureFor(avatarUrl: string | null | undefined): string | null {
   if (!avatarUrl || !avatarUrl.startsWith(`${DIR}/`)) return null;
