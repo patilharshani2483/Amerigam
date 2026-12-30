@@ -21,20 +21,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<'loading' | 'ready'>('loading');
   const qc = useQueryClient();
   const socketRef = useRef<Socket | null>(null);
+  // Switching account (log in as someone else, or the session ends) must not leave the previous
+  // person's feed, profile or inbox in the cache: any change of who is signed in starts clean.
+  const idRef = useRef<string | null>(null);
+  const setSessionUser = useCallback(
+    (u: SessionUser | null) => {
+      const id = u?.id ?? null;
+      if (idRef.current !== null && idRef.current !== id) qc.clear();
+      idRef.current = id;
+      // unchanged session (e.g. re-checked on tab focus): keep the same object, no app-wide re-render
+      setUser((prev) => (prev && u && JSON.stringify(prev) === JSON.stringify(u) ? prev : u));
+    },
+    [qc],
+  );
 
   const refresh = useCallback(async () => {
     try {
       const { user } = await authApi.me();
-      setUser(user);
+      setSessionUser(user);
     } catch (e) {
-      if (!(e instanceof ApiError) || e.status === 401) setUser(null);
+      if (!(e instanceof ApiError) || e.status === 401) setSessionUser(null);
     } finally {
       setStatus('ready');
     }
-  }, []);
+  }, [setSessionUser]);
 
   useEffect(() => {
     void refresh();
+  }, [refresh]);
+
+  // Signed in as someone else in another tab? Coming back to this tab picks up who is signed in now.
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
   }, [refresh]);
 
   // Real-time: new mail / notifications refresh the relevant queries.
@@ -60,11 +86,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await authApi.logout().catch(() => undefined);
-    setUser(null);
+    setSessionUser(null);
     qc.clear();
-  }, [qc]);
+  }, [qc, setSessionUser]);
 
-  const value = useMemo(() => ({ user, status, setUser, refresh, logout }), [user, status, refresh, logout]);
+  const value = useMemo(() => ({ user, status, setUser: setSessionUser, refresh, logout }), [user, status, setSessionUser, refresh, logout]);
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }
 
