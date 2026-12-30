@@ -2522,6 +2522,36 @@ video.viewer__media {
   mask-composite: intersect;
   filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5));
 }
+/* full-body character: rises in on arrival, then breathes very gently */
+.pstage__figure img.fullbody {
+  position: relative;
+  transform-origin: 50% 100%;
+  animation:
+    fullbody-in 760ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    fullbody-breathe 5.5s ease-in-out 900ms infinite alternate;
+}
+.pstage__figure img.fullbody.is-photo {
+  animation: fullbody-in 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes fullbody-in {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+  }
+}
+@keyframes fullbody-breathe {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.012;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pstage__figure img.fullbody {
+    animation: none;
+  }
+}
 /* an ordinary photo (not a cut-out): a centred rounded card between the stats */
 .pstage__figure img.is-photo {
   height: 74%;

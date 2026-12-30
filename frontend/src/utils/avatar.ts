@@ -10,12 +10,12 @@ export const isDefaultAvatar = (url: string | null | undefined) => !url || url.s
 /**
  * Full-figure illustrated hero for the profile stage (mockup "Profile 1"), by the default avatar
  * the person picked themselves (female-* / male-*): gender is never guessed from a name.
- * A person's own uploaded photo or hero always takes priority. null = no figure for that choice yet
- * (the female figure is not in the supplied assets), so the round avatar is shown instead.
+ * A person's own uploaded photo or hero always takes priority.
  */
 const FIGURES: Record<'female' | 'male', string | null> = {
   male: '/assets/images/profile/hero-illustrated.jpg',
-  female: null,
+  // no female figure in the supplied assets yet: the same character stands in until one is added
+  female: '/assets/images/profile/hero-illustrated.jpg',
 };
 export function defaultFigureFor(avatarUrl: string | null | undefined): string | null {
   if (!avatarUrl || !avatarUrl.startsWith(`${DIR}/`)) return null;
