@@ -461,6 +461,19 @@
 .tabbar[data-open] .tabbar__item:first-child .tabbar__label {
   display: none;
 }
+/* folded launcher, calm version: no spinning dashed ring or pulsing waves
+   (the red arrow chip already says it opens) */
+.tabbar[data-open] .tabbar__item:first-child::before,
+.tabbar__item > .tabbar__waves {
+  display: none;
+}
+/* folded launcher stays still: no breathing glow, no sonar pulses */
+.tabbar[data-open='false'] .tabbar__item:first-child {
+  animation: none;
+}
+.tabbar__sonar {
+  display: none;
+}
 .tabbar[data-open='false'] .tabbar__label {
   transition-delay: 0ms;
 }
