@@ -5,6 +5,7 @@ import type { Profile } from '../../types';
 import { Icon } from '../common/Icon';
 import { Avatar } from '../common/Avatar';
 import { AnimatedCounter } from '../animations/AnimatedCounter';
+import { defaultFigureFor } from '../../utils/avatar';
 
 /**
  * "Profile 1" / "Profile 9": the full-figure hero standing in front of two soft blob
@@ -30,6 +31,8 @@ export function ProfileStage({ profile, onChooseAvatar }: { profile: Profile; on
     my.set((e.clientY - r.top) / r.height - 0.5);
   };
   const s = profile.stats;
+  // own hero photo first; otherwise the illustrated figure for the default avatar they chose
+  const hero = profile.heroUrl ?? defaultFigureFor(profile.avatarUrl);
   // A cut-out figure (transparent PNG) stands free on the stage; an ordinary photo is
   // shown as a centred rounded card instead of being squeezed into the figure mask.
   const [photo, setPhoto] = useState(false);
@@ -42,8 +45,8 @@ export function ProfileStage({ profile, onChooseAvatar }: { profile: Profile; on
         <span className="pstage__blob pstage__blob--bottom" />
       </motion.div>
       <motion.div className="pstage__figure" style={{ x: figX, y: figY, rotateY: rotY }}>
-        {profile.heroUrl ? (
-          <img src={profile.heroUrl} alt={profile.displayName} draggable={false} className={photo ? 'is-photo' : undefined} onLoad={onHeroLoad} />
+        {hero ? (
+          <img src={hero} alt={profile.displayName} draggable={false} className={photo ? 'is-photo' : undefined} onLoad={onHeroLoad} />
         ) : (
           <div className="pstage__avatar">
             <Avatar src={profile.avatarUrl} name={profile.displayName} size={190} glow online={profile.isMe} />
