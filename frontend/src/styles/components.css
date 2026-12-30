@@ -2502,6 +2502,7 @@ video.viewer__media {
   inset: 4% 0 6%;
   display: grid;
   place-items: center;
+  grid-template-rows: 100%; /* a definite row, so the figure's height: 100% fits it head to shoes */
   transform-style: preserve-3d;
 }
 .pstage__figure img {
@@ -2509,8 +2510,16 @@ video.viewer__media {
   width: auto;
   max-width: 76%;
   object-fit: contain;
-  -webkit-mask-image: radial-gradient(ellipse 50% 52% at 50% 50%, #000 70%, transparent 100%);
-  mask-image: radial-gradient(ellipse 50% 52% at 50% 50%, #000 70%, transparent 100%);
+  /* the whole figure, head to shoes: only the image's side edges and a thin top/bottom strip
+     fade into the stage (an oval mask used to swallow the legs and shoes) */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 16%, #000 84%, transparent),
+    linear-gradient(to bottom, transparent, #000 4%, #000 97%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 16%, #000 84%, transparent),
+    linear-gradient(to bottom, transparent, #000 4%, #000 97%, transparent);
+  mask-composite: intersect;
   filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5));
 }
 /* an ordinary photo (not a cut-out): a centred rounded card between the stats */
